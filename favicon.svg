@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WatchLog">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#151b2a"/>
+      <stop offset="1" stop-color="#07090d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#e11d48" stroke-width="2"/>
+  <path d="M13 14h38v10H13z" fill="#f43f5e"/>
+  <path d="M18 14l-4 10M30 14l-4 10M42 14l-4 10" stroke="#0c1018" stroke-width="4"/>
+  <rect x="14" y="26" width="36" height="26" rx="5" fill="#e11d48"/>
+  <rect x="17" y="29" width="30" height="20" rx="3" fill="#101622"/>
+  <path d="M28 34l9 5-9 5z" fill="#f8fafc"/>
+  <path d="M30 37.5l4 2.2-4 2.2z" fill="#f43f5e"/>
+</svg>

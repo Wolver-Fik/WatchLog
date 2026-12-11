@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" role="img" aria-label="Dark poster">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1410"/><stop offset=".4" stop-color="#142420"/><stop offset=".7" stop-color="#0c1814"/><stop offset="1" stop-color="#040808"/></linearGradient>
+    <radialGradient id="caveglow" cx=".5" cy=".55" r=".35"><stop offset="0" stop-color="#d8f0a0" stop-opacity=".35"/><stop offset=".5" stop-color="#a8c060" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1=".5" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".88"/></linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <ellipse cx="300" cy="520" rx="340" ry="80" fill="#8aa888" opacity=".06"/>
+  <ellipse cx="250" cy="580" rx="280" ry="60" fill="#9ab898" opacity=".05"/>
+  <g fill="#0a1410">
+    <path d="M0 600 L0 200 L30 320 L50 180 L80 340 L110 160 L140 320 L170 220 L200 360 L230 280 L260 420 L260 600 Z"/>
+    <path d="M0 600 L0 350 L20 400 L45 300 L75 420 L100 320 L130 400 L160 340 L190 440 L220 380 L250 460 L280 420 L280 600 Z" fill="#0e1c16"/>
+  </g>
+  <g fill="#0a1410" transform="translate(600,0) scale(-1,1)">
+    <path d="M0 600 L0 200 L30 320 L50 180 L80 340 L110 160 L140 320 L170 220 L200 360 L230 280 L260 420 L260 600 Z"/>
+    <path d="M0 600 L0 350 L20 400 L45 300 L75 420 L100 320 L130 400 L160 340 L190 440 L220 380 L250 460 L280 420 L280 600 Z" fill="#0e1c16"/>
+  </g>
+  <ellipse cx="300" cy="470" rx="130" ry="150" fill="#050a08"/>
+  <ellipse cx="300" cy="470" rx="110" ry="130" fill="#020504"/>
+  <ellipse cx="300" cy="470" rx="145" ry="165" fill="none" stroke="#2a3a2a" stroke-width="18"/>
+  <ellipse cx="300" cy="470" rx="155" ry="175" fill="none" stroke="#1a2a1e" stroke-width="12"/>
+  <path d="M150 620 C170 560 200 520 230 480 C250 450 270 430 300 420 C330 430 350 450 370 480 C400 520 430 560 450 620 Z" fill="none" stroke="#3a4a38" stroke-width="3" opacity=".5"/>
+  <ellipse cx="300" cy="480" rx="90" ry="100" fill="url(#caveglow)"/>
+  <g transform="translate(300 475)" fill="none" stroke="#d8e8a0" stroke-width="2.5" opacity=".85">
+    <circle cx="0" cy="-28" r="38"/><circle cx="-24" cy="14" r="38"/><circle cx="24" cy="14" r="38"/>
+    <circle cx="0" cy="0" r="58" stroke-width="1.5" opacity=".6"/>
+    <line x1="0" y1="-70" x2="0" y2="70" stroke-width="1" opacity=".35"/>
+    <line x1="-70" y1="0" x2="70" y2="0" stroke-width="1" opacity=".35"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#a8c090" opacity=".18" text-anchor="middle">
+    <text x="300" y="250" font-size="22" letter-spacing="12">33  1953  1986  2019</text>
+  </g>
+  <path d="M220 900 L270 620 L330 620 L380 900 Z" fill="#0e1814"/>
+  <path d="M240 900 L280 640 L320 640 L360 900 Z" fill="#121e18"/>
+  <ellipse cx="300" cy="760" rx="120" ry="30" fill="#a8c890" opacity=".04"/>
+  <g transform="translate(500 360) rotate(3)">
+    <rect x="0" y="0" width="40" height="55" fill="#d8d4c8" opacity=".18"/>
+    <rect x="5" y="6" width="30" height="20" fill="#888" opacity=".15"/>
+    <line x1="6" y1="34" x2="34" y2="34" stroke="#aaa" stroke-width="1" opacity=".2"/>
+    <line x1="6" y1="40" x2="28" y2="40" stroke="#aaa" stroke-width="1" opacity=".2"/>
+  </g>
+  <rect width="600" height="900" fill="url(#shade)"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" fill="#e6efe0">
+    <text x="300" y="720" text-anchor="middle" font-size="110" font-weight="900" letter-spacing="18">DARK</text>
+  </g>
+  <text x="300" y="758" text-anchor="middle" font-family="Georgia, serif" font-size="18" letter-spacing="6" fill="#b8d090" font-style="italic">The question is not where. But when.</text>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#d0dcc8">
+    <text x="48" y="820" font-size="16" letter-spacing="5" opacity=".9">NETFLIX  •  BARAN BO ODAR / JANTJE FRIESE</text>
+    <text x="48" y="848" font-size="15" letter-spacing="4" opacity=".72">2017–2020  •  3 SEASONS  •  SCI-FI MYSTERY</text>
+  </g>
+  <rect x="255" y="860" width="90" height="2" fill="#b8d090" opacity=".4"/>
+  <text x="552" y="66" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#d0dcc8" opacity=".6">WATCHLOG DEMO</text>
+</svg>

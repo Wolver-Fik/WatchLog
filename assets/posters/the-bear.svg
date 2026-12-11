@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" role="img" aria-label="The Bear poster">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#1b2638"/><stop offset=".45" stop-color="#203a63"/><stop offset="1" stop-color="#0a1018"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a96a8"/><stop offset=".5" stop-color="#5a6678"/><stop offset="1" stop-color="#2a3442"/></linearGradient>
+    <radialGradient id="heat" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#ff7a3a" stop-opacity=".7"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1=".4" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".88"/></linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <g stroke="#9fb0c8" stroke-width="1" opacity=".08">
+    <line x1="0" y1="0" x2="600" y2="0"/><line x1="0" y1="60" x2="600" y2="60"/><line x1="0" y1="120" x2="600" y2="120"/><line x1="0" y1="180" x2="600" y2="180"/><line x1="0" y1="240" x2="600" y2="240"/><line x1="0" y1="300" x2="600" y2="300"/><line x1="0" y1="360" x2="600" y2="360"/><line x1="0" y1="420" x2="600" y2="420"/><line x1="0" y1="480" x2="600" y2="480"/><line x1="0" y1="540" x2="600" y2="540"/><line x1="0" y1="600" x2="600" y2="600"/><line x1="0" y1="660" x2="600" y2="660"/><line x1="0" y1="720" x2="600" y2="720"/><line x1="0" y1="780" x2="600" y2="780"/><line x1="0" y1="840" x2="600" y2="840"/><line x1="0" y1="900" x2="600" y2="900"/>
+    <line x1="0" y1="0" x2="0" y2="900"/><line x1="60" y1="0" x2="60" y2="900"/><line x1="120" y1="0" x2="120" y2="900"/><line x1="180" y1="0" x2="180" y2="900"/><line x1="240" y1="0" x2="240" y2="900"/><line x1="300" y1="0" x2="300" y2="900"/><line x1="360" y1="0" x2="360" y2="900"/><line x1="420" y1="0" x2="420" y2="900"/><line x1="480" y1="0" x2="480" y2="900"/><line x1="540" y1="0" x2="540" y2="900"/><line x1="600" y1="0" x2="600" y2="900"/>
+  </g>
+  <rect x="0" y="470" width="600" height="22" fill="url(#steel)" opacity=".8"/>
+  <rect x="0" y="492" width="600" height="90" fill="#3a4554" opacity=".7"/>
+  <g stroke="#c8d4e2" stroke-width="1" opacity=".25">
+    <line x1="40" y1="492" x2="40" y2="582"/><line x1="560" y1="492" x2="560" y2="582"/><line x1="300" y1="492" x2="300" y2="582"/>
+  </g>
+  <g fill="none" stroke="#8fa0b8" stroke-width="2" opacity=".35">
+    <line x1="120" y1="80" x2="120" y2="180"/><ellipse cx="120" cy="200" rx="48" ry="14"/><path d="M72 200 L72 215 Q120 235 168 215 L168 200"/>
+    <line x1="480" y1="80" x2="480" y2="160"/><ellipse cx="480" cy="178" rx="38" ry="12"/><path d="M442 178 L442 190 Q480 206 518 190 L518 178"/>
+    <line x1="220" y1="80" x2="220" y2="140"/><ellipse cx="220" cy="155" rx="30" ry="10"/>
+  </g>
+  <ellipse cx="330" cy="430" rx="140" ry="80" fill="url(#heat)"/>
+  <g transform="translate(330 420)">
+    <path d="M0 -90 C30 -60 55 -30 50 10 C45 55 20 80 0 90 C-20 80 -45 55 -50 10 C-55 -30 -30 -60 0 -90 Z" fill="#2b6fd6" opacity=".9"/>
+    <path d="M0 -60 C20 -40 36 -18 34 10 C32 40 15 58 0 66 C-15 58 -32 40 -34 10 C-36 -18 -20 -40 0 -60 Z" fill="#5aa0ff" opacity=".9"/>
+    <path d="M0 -30 C10 -18 18 -6 16 10 C14 28 8 38 0 44 C-8 38 -14 28 -16 10 C-18 -6 -10 -18 0 -30 Z" fill="#d7eeff" opacity=".95"/>
+  </g>
+  <g transform="translate(310 520) rotate(-18)">
+    <rect x="-10" y="-10" width="26" height="150" rx="4" fill="#1a1416"/>
+    <rect x="-12" y="120" width="30" height="18" rx="2" fill="#6a4a42"/>
+    <path d="M-10 -10 L-10 -220 C-10 -260 10 -290 40 -310 L40 -10 Z" fill="#d8dde6" stroke="#aab4c4" stroke-width="1.5"/>
+    <path d="M0 -20 L0 -250 C5 -270 18 -290 34 -302" fill="none" stroke="#f4f7fb" stroke-width="2" opacity=".7"/>
+  </g>
+  <g transform="translate(430 250) rotate(6)">
+    <rect x="0" y="0" width="120" height="70" rx="2" fill="#f4efe6"/>
+    <text x="60" y="32" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="16" fill="#1a1a1a" letter-spacing="2">YES</text>
+    <text x="60" y="58" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="20" fill="#1a6ad8" letter-spacing="2">CHEF!</text>
+  </g>
+  <rect width="600" height="900" fill="url(#shade)"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" fill="#f2f5f8">
+    <text x="48" y="700" font-size="84" font-weight="900" letter-spacing="2">THE BEAR</text>
+  </g>
+  <text x="48" y="740" font-family="Arial, Helvetica, sans-serif" font-size="18" letter-spacing="8" fill="#7fc0ff">ORIGINAL SERIES</text>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#d7e4f2">
+    <text x="48" y="802" font-size="17" letter-spacing="5" opacity=".9">FX / HULU  •  CHRISTOPHER STORER</text>
+    <text x="48" y="834" font-size="15" letter-spacing="4" opacity=".72">2022–  •  4 SEASONS  •  DRAMA</text>
+  </g>
+  <rect x="48" y="646" width="90" height="4" fill="#4aa3ff"/>
+  <rect x="48" y="858" width="504" height="2" fill="#4aa3ff" opacity=".35"/>
+  <text x="552" y="66" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#d7e4f2" opacity=".6">WATCHLOG DEMO</text>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" role="img" aria-label="Dune Part Two poster">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a12"/><stop offset=".35" stop-color="#d0883a"/><stop offset=".6" stop-color="#e8b46a"/><stop offset="1" stop-color="#8a4a1a"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2c8"/><stop offset=".4" stop-color="#ffc96a"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1=".45" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#sky)"/>
+  <ellipse cx="360" cy="300" rx="150" ry="150" fill="url(#sun)"/>
+  <circle cx="335" cy="300" r="70" fill="#e6a04a" opacity=".95"/>
+  <circle cx="390" cy="285" r="52" fill="#c86a28" opacity=".55"/>
+  <path d="M0 420 L40 340 L90 420 L140 320 L210 430 L260 360 L320 430 L0 430Z" fill="#7a3f1a" opacity=".5"/>
+  <path d="M600 430 L540 330 L480 430 L430 350 L360 430 L600 430Z" fill="#6a3516" opacity=".45"/>
+  <path d="M0 520 C80 470 150 470 240 520 C320 565 390 565 470 520 C520 495 560 495 600 510 L600 700 L0 700 Z" fill="#d89a52"/>
+  <path d="M0 600 C90 540 170 545 260 600 C340 650 420 650 520 590 C560 565 585 565 600 575 L600 760 L0 760 Z" fill="#c07a3a"/>
+  <path d="M0 700 C100 640 190 650 290 700 C380 745 470 740 600 680 L600 900 L0 900 Z" fill="#8a4a22"/>
+  <path d="M0 520 C80 470 150 470 240 520 C320 565 390 565 470 520 C520 495 560 495 600 510" fill="none" stroke="#f2cf8a" stroke-width="2" opacity=".6"/>
+  <path d="M420 640 C450 630 470 620 500 600 C520 585 545 585 570 595" fill="none" stroke="#5a2d14" stroke-width="5" opacity=".5"/>
+  <path d="M430 650 C455 642 475 632 505 612 C525 598 548 598 575 608" fill="none" stroke="#f0c27a" stroke-width="1.5" opacity=".35"/>
+  <circle cx="30" cy="470" r="1" fill="#ffcf7a" opacity="0.2"/><circle cx="127" cy="523" r="1.6" fill="#ffcf7a" opacity="0.28"/><circle cx="224" cy="576" r="2.2" fill="#ffcf7a" opacity="0.36"/><circle cx="321" cy="629" r="1" fill="#ffcf7a" opacity="0.44"/><circle cx="418" cy="502" r="1.6" fill="#ffcf7a" opacity="0.52"/><circle cx="515" cy="555" r="2.2" fill="#ffcf7a" opacity="0.2"/><circle cx="72" cy="608" r="1" fill="#ffcf7a" opacity="0.28"/><circle cx="169" cy="481" r="1.6" fill="#ffcf7a" opacity="0.36"/><circle cx="266" cy="534" r="2.2" fill="#ffcf7a" opacity="0.44"/><circle cx="363" cy="587" r="1" fill="#ffcf7a" opacity="0.52"/><circle cx="460" cy="640" r="1.6" fill="#ffcf7a" opacity="0.2"/><circle cx="557" cy="513" r="2.2" fill="#ffcf7a" opacity="0.28"/><circle cx="114" cy="566" r="1" fill="#ffcf7a" opacity="0.36"/><circle cx="211" cy="619" r="1.6" fill="#ffcf7a" opacity="0.44"/><circle cx="308" cy="492" r="2.2" fill="#ffcf7a" opacity="0.52"/><circle cx="405" cy="545" r="1" fill="#ffcf7a" opacity="0.2"/><circle cx="502" cy="598" r="1.6" fill="#ffcf7a" opacity="0.28"/><circle cx="59" cy="471" r="2.2" fill="#ffcf7a" opacity="0.36"/><circle cx="156" cy="524" r="1" fill="#ffcf7a" opacity="0.44"/><circle cx="253" cy="577" r="1.6" fill="#ffcf7a" opacity="0.52"/><circle cx="350" cy="630" r="2.2" fill="#ffcf7a" opacity="0.2"/><circle cx="447" cy="503" r="1" fill="#ffcf7a" opacity="0.28"/><circle cx="544" cy="556" r="1.6" fill="#ffcf7a" opacity="0.36"/><circle cx="101" cy="609" r="2.2" fill="#ffcf7a" opacity="0.44"/><circle cx="198" cy="482" r="1" fill="#ffcf7a" opacity="0.52"/><circle cx="295" cy="535" r="1.6" fill="#ffcf7a" opacity="0.2"/><circle cx="392" cy="588" r="2.2" fill="#ffcf7a" opacity="0.28"/><circle cx="489" cy="641" r="1" fill="#ffcf7a" opacity="0.36"/><circle cx="46" cy="514" r="1.6" fill="#ffcf7a" opacity="0.44"/><circle cx="143" cy="567" r="2.2" fill="#ffcf7a" opacity="0.52"/><circle cx="240" cy="620" r="1" fill="#ffcf7a" opacity="0.2"/><circle cx="337" cy="493" r="1.6" fill="#ffcf7a" opacity="0.28"/><circle cx="434" cy="546" r="2.2" fill="#ffcf7a" opacity="0.36"/><circle cx="531" cy="599" r="1" fill="#ffcf7a" opacity="0.44"/><circle cx="88" cy="472" r="1.6" fill="#ffcf7a" opacity="0.52"/><circle cx="185" cy="525" r="2.2" fill="#ffcf7a" opacity="0.2"/><circle cx="282" cy="578" r="1" fill="#ffcf7a" opacity="0.28"/><circle cx="379" cy="631" r="1.6" fill="#ffcf7a" opacity="0.36"/><circle cx="476" cy="504" r="2.2" fill="#ffcf7a" opacity="0.44"/><circle cx="33" cy="557" r="1" fill="#ffcf7a" opacity="0.52"/>
+  <g transform="translate(250 500)">
+    <ellipse cx="0" cy="-58" rx="10" ry="12" fill="#1a0d08"/>
+    <path d="M-14 -46 C-30 -20 -38 10 -28 55 L28 55 C38 10 30 -20 14 -46 Z" fill="#1a0d08"/>
+    <path d="M-14 -35 L-55 -10 L-52 0 L-12 -18 Z" fill="#1a0d08"/>
+    <path d="M14 -35 L60 -5 L55 5 L12 -18 Z" fill="#1a0d08"/>
+    <path d="M-28 55 L-40 110 L-24 112 L-10 60 Z" fill="#1a0d08"/>
+    <path d="M28 55 L40 110 L24 112 L10 60 Z" fill="#1a0d08"/>
+    <path d="M-60 -20 L-90 110" stroke="#1a0d08" stroke-width="3"/>
+    <path d="M-95 95 L-85 125 L-75 95 Z" fill="#1a0d08"/>
+    <path d="M55 -5 C80 -20 110 -30 140 -28" fill="none" stroke="#1a0d08" stroke-width="2"/>
+  </g>
+  <rect width="600" height="900" fill="url(#shade)"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#f7e7c8">
+    <text x="48" y="700" font-size="96" font-weight="700" letter-spacing="8">DUNE</text>
+    <text x="48" y="752" font-size="40" font-weight="400" letter-spacing="14" fill="#f0c06a">PART TWO</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#f4ddb8">
+    <text x="48" y="802" font-size="17" letter-spacing="5" opacity=".9">LEGENDARY  •  DENIS VILLENEUVE</text>
+    <text x="48" y="834" font-size="15" letter-spacing="4" opacity=".72">2024  •  166 MIN  •  SCI-FI EPIC</text>
+  </g>
+  <rect x="48" y="646" width="90" height="4" fill="#f0c06a"/>
+  <rect x="48" y="858" width="504" height="2" fill="#f0c06a" opacity=".35"/>
+  <text x="552" y="66" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#f4ddb8" opacity=".6">WATCHLOG DEMO</text>
+</svg>

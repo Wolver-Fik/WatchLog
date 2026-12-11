@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" role="img" aria-label="Parasite poster">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d6c8"/><stop offset=".45" stop-color="#a8b09a"/><stop offset="1" stop-color="#1a1e16"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1=".45" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <g transform="translate(70 140)">
+    <rect x="0" y="80" width="460" height="200" fill="#eef0e8" stroke="#9aa090" stroke-width="2"/>
+    <rect x="0" y="60" width="460" height="24" fill="#d8ddd0"/>
+    <rect x="30" y="110" width="180" height="130" fill="#b8d0c8" stroke="#7a8a80" stroke-width="3"/>
+    <line x1="120" y1="110" x2="120" y2="240" stroke="#7a8a80" stroke-width="3"/>
+    <line x1="30" y1="175" x2="210" y2="175" stroke="#7a8a80" stroke-width="3"/>
+    <rect x="33" y="113" width="84" height="59" fill="#f2e8b8" opacity=".35"/>
+    <rect x="260" y="140" width="60" height="140" fill="#6a7a68" stroke="#4a5a48" stroke-width="2"/>
+    <circle cx="310" cy="215" r="3" fill="#d8d0a0"/>
+    <rect x="360" y="120" width="70" height="80" fill="#c8ddd8" stroke="#7a8a80" stroke-width="2"/>
+    <line x1="395" y1="120" x2="395" y2="200" stroke="#7a8a80" stroke-width="2"/>
+    <rect x="0" y="276" width="460" height="8" fill="#8a9080"/>
+    <rect x="420" y="230" width="10" height="50" fill="#5a5a40"/>
+    <ellipse cx="425" cy="215" rx="28" ry="35" fill="#5a6a40"/>
+  </g>
+  <rect x="50" y="428" width="500" height="30" fill="#6a7a50" opacity=".7"/>
+  <g fill="none" stroke="#3a3a30" stroke-width="2" opacity=".7">
+    <g><line x1="130" y1="458" x2="470" y2="458"/><line x1="130" y1="458" x2="150" y2="486"/><line x1="470" y1="458" x2="450" y2="486"/></g><g><line x1="150" y1="486" x2="450" y2="486"/><line x1="150" y1="486" x2="170" y2="514"/><line x1="450" y1="486" x2="430" y2="514"/></g><g><line x1="170" y1="514" x2="430" y2="514"/><line x1="170" y1="514" x2="190" y2="542"/><line x1="430" y1="514" x2="410" y2="542"/></g><g><line x1="190" y1="542" x2="410" y2="542"/><line x1="190" y1="542" x2="210" y2="570"/><line x1="410" y1="542" x2="390" y2="570"/></g><g><line x1="210" y1="570" x2="390" y2="570"/><line x1="210" y1="570" x2="230" y2="598"/><line x1="390" y1="570" x2="370" y2="598"/></g><g><line x1="230" y1="598" x2="370" y2="598"/><line x1="230" y1="598" x2="250" y2="626"/><line x1="370" y1="598" x2="350" y2="626"/></g><g><line x1="250" y1="626" x2="350" y2="626"/><line x1="250" y1="626" x2="270" y2="654"/><line x1="350" y1="626" x2="330" y2="654"/></g>
+  </g>
+  <g transform="translate(120 640)">
+    <rect x="0" y="0" width="360" height="120" fill="#3a3c34" stroke="#2a2c24" stroke-width="2"/>
+    <rect x="20" y="20" width="90" height="60" fill="#7a8a5a" stroke="#5a6a3a" stroke-width="2" opacity=".8"/>
+    <line x1="65" y1="20" x2="65" y2="80" stroke="#5a6a3a" stroke-width="2"/>
+    <line x1="20" y1="50" x2="110" y2="50" stroke="#5a6a3a" stroke-width="2"/>
+    <rect x="22" y="22" width="41" height="26" fill="#a8c070" opacity=".25"/>
+    <rect x="150" y="30" width="50" height="90" fill="#2a2c24" stroke="#1a1c14" stroke-width="2"/>
+    <circle cx="192" cy="78" r="2.5" fill="#8a8a70"/>
+    <line x1="280" y1="0" x2="280" y2="35" stroke="#8a8a70" stroke-width="1.5"/>
+    <ellipse cx="280" cy="42" rx="10" ry="12" fill="#d8c870" opacity=".7"/>
+    <ellipse cx="280" cy="42" rx="20" ry="22" fill="#d8c870" opacity=".1"/>
+  </g>
+  <g stroke="#c8d8d0" stroke-width="1" opacity=".25"><line x1="0" y1="0" x2="-20" y2="40"/><line x1="47" y1="31" x2="27" y2="71"/><line x1="94" y1="62" x2="74" y2="102"/><line x1="141" y1="93" x2="121" y2="133"/><line x1="188" y1="124" x2="168" y2="164"/><line x1="235" y1="155" x2="215" y2="195"/><line x1="282" y1="186" x2="262" y2="226"/><line x1="329" y1="217" x2="309" y2="257"/><line x1="376" y1="248" x2="356" y2="288"/><line x1="423" y1="279" x2="403" y2="319"/><line x1="470" y1="10" x2="450" y2="50"/><line x1="517" y1="41" x2="497" y2="81"/><line x1="564" y1="72" x2="544" y2="112"/><line x1="11" y1="103" x2="-9" y2="143"/><line x1="58" y1="134" x2="38" y2="174"/><line x1="105" y1="165" x2="85" y2="205"/><line x1="152" y1="196" x2="132" y2="236"/><line x1="199" y1="227" x2="179" y2="267"/><line x1="246" y1="258" x2="226" y2="298"/><line x1="293" y1="289" x2="273" y2="329"/><line x1="340" y1="20" x2="320" y2="60"/><line x1="387" y1="51" x2="367" y2="91"/><line x1="434" y1="82" x2="414" y2="122"/><line x1="481" y1="113" x2="461" y2="153"/><line x1="528" y1="144" x2="508" y2="184"/><line x1="575" y1="175" x2="555" y2="215"/><line x1="22" y1="206" x2="2" y2="246"/><line x1="69" y1="237" x2="49" y2="277"/><line x1="116" y1="268" x2="96" y2="308"/><line x1="163" y1="299" x2="143" y2="339"/><line x1="210" y1="30" x2="190" y2="70"/><line x1="257" y1="61" x2="237" y2="101"/><line x1="304" y1="92" x2="284" y2="132"/><line x1="351" y1="123" x2="331" y2="163"/><line x1="398" y1="154" x2="378" y2="194"/></g>
+  <g fill="#2a2a24" opacity=".35" font-family="monospace" font-size="10"><text x="70" y="110" letter-spacing="4">— · — —  · · —  · — ·  · ·</text></g>
+  <rect width="600" height="900" fill="url(#shade)"/>
+  <g font-family="Arial Black, Arial, Helvetica, sans-serif" fill="#f0efe6"><text x="48" y="700" font-size="82" font-weight="900" letter-spacing="4">PARASITE</text></g>
+  <text x="48" y="736" font-family="Georgia, serif" font-size="20" letter-spacing="3" fill="#c8d8a0" font-style="italic">Act like you own the place.</text>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#e0e4d4">
+    <text x="48" y="802" font-size="17" letter-spacing="5" opacity=".9">BARUNSON E&amp;A  •  BONG JOON HO</text>
+    <text x="48" y="834" font-size="15" letter-spacing="4" opacity=".72">2019  •  132 MIN  •  THRILLER</text>
+  </g>
+  <rect x="48" y="646" width="90" height="4" fill="#a8c060"/>
+  <rect x="48" y="858" width="504" height="2" fill="#a8c060" opacity=".35"/>
+  <text x="552" y="66" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#e0e4d4" opacity=".6">WATCHLOG DEMO</text>
+</svg>

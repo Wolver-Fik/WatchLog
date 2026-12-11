@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" role="img" aria-label="Naruto Shippuden poster">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#2a0a0d"/><stop offset=".45" stop-color="#7a1a1f"/><stop offset="1" stop-color="#0a0406"/></linearGradient>
+    <radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb3a1"/><stop offset=".6" stop-color="#f04a3a"/><stop offset="1" stop-color="#a01020"/></radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#ff6a4a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x1="0" y1=".35" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></linearGradient>
+    <pattern id="cloud" width="120" height="60" patternUnits="userSpaceOnUse">
+      <path d="M10 35c8-18 28-18 38-6 10-16 34-14 42 4 10-2 20 8 14 20H6c-6-10 0-20 4-18z" fill="none" stroke="#f2b6aa" stroke-width="2.2" opacity=".35"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <ellipse cx="430" cy="210" rx="170" ry="170" fill="url(#moon)" opacity=".95"/>
+  <ellipse cx="430" cy="210" rx="210" ry="210" fill="url(#glow)"/>
+  <circle cx="430" cy="210" r="118" fill="none" stroke="#ffd0c4" stroke-width="2" opacity=".35"/>
+  <g opacity=".55" fill="none" stroke="#1a0608" stroke-width="2">
+    <path d="M250 290c40-30 80-30 120 0 20-30 60-40 95-20 25-35 80-35 110 0" />
+    <path d="M-20 360c60-35 120-35 170 0 30-35 90-40 140-10 40-40 110-35 150 10 50-30 110-20 150 15" />
+    <path d="M-10 430c70-30 130-25 180 10 35-30 90-35 140-5 45-35 110-30 155 10 45-25 100-15 145 15" />
+  </g>
+  <rect x="0" y="260" width="600" height="260" fill="url(#cloud)" opacity=".25"/>
+  <path d="M0 520 L70 430 L150 500 L240 400 L340 500 L430 420 L520 500 L600 445 L600 560 L0 560Z" fill="#2a0b10" opacity=".9"/>
+  <path d="M0 560 L90 470 L180 540 L290 450 L390 540 L470 470 L600 540 L600 620 L0 620Z" fill="#190709"/>
+  <g transform="translate(300 520)">
+    <ellipse cx="0" cy="-210" rx="58" ry="62" fill="#0b0506"/>
+    <path d="M-78 -205 L78 -205 L70 -185 L-70 -185 Z" fill="#1a0b0d"/>
+    <rect x="-62" y="-208" width="124" height="14" rx="3" fill="#5a1a1e"/>
+    <rect x="-10" y="-206" width="20" height="24" rx="2" fill="#b8bcc8"/>
+    <path d="M-10 -200 L10 -200 L14 -188 L-14 -188 Z" fill="#7a808c"/>
+    <path d="M72 -198 L150 -235 L155 -225 L78 -182 Z" fill="#2a1214"/>
+    <path d="M72 -194 L160 -205 L158 -195 L76 -178 Z" fill="#3a1618"/>
+    <path d="M-45 -150 C-70 -120 -95 -60 -110 40 L-70 60 L-40 10 L-10 70 L20 10 L55 70 L90 40 C70 -40 55 -110 40 -150 Z" fill="#100708"/>
+    <path d="M-30 -120 L0 -40 L30 -120 Z" fill="#2a1014"/>
+    <circle cx="0" cy="-60" r="26" fill="none" stroke="#f05a45" stroke-width="3" opacity=".9"/>
+    <circle cx="0" cy="-60" r="10" fill="none" stroke="#f05a45" stroke-width="2" opacity=".9"/>
+    <path d="M0 -86 C18 -86 26 -72 26 -60 C26 -44 10 -34 0 -20 C-10 -34 -26 -44 -26 -60 C-26 -72 -18 -86 0 -86 Z" fill="none" stroke="#f05a45" stroke-width="2.5"/>
+    <path d="M-110 40 L-150 120 L-120 130 L-70 60 Z" fill="#100708"/>
+    <path d="M90 40 L150 120 L120 130 L55 70 Z" fill="#100708"/>
+  </g>
+  <g fill="#c9ced8" opacity=".85"><path d="M120 640 L150 700 L120 715 L90 700 Z"/><rect x="114" y="715" width="12" height="38" rx="2" fill="#6a2a2e"/><circle cx="120" cy="760" r="8" fill="none" stroke="#c9ced8" stroke-width="2"/></g>
+  <g fill="#c9ced8" opacity=".55" transform="translate(430 40) rotate(20)"><path d="M120 640 L150 700 L120 715 L90 700 Z"/><rect x="114" y="715" width="12" height="38" rx="2" fill="#6a2a2e"/><circle cx="120" cy="760" r="8" fill="none" stroke="#c9ced8" stroke-width="2"/></g>
+  <rect width="600" height="900" fill="url(#shade)"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#f6edea">
+    <text x="48" y="700" font-size="78" font-weight="700" letter-spacing="6">NARUTO</text>
+    <text x="48" y="760" font-size="54" font-weight="700" letter-spacing="10" fill="#f06a55">SHIPPUDEN</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#f2d6d0">
+    <text x="48" y="802" font-size="18" letter-spacing="6" opacity=".85">STUDIO PIERROT  •  MASASHI KISHIMOTO</text>
+    <text x="48" y="836" font-size="16" letter-spacing="5" opacity=".7">2007–2017  •  500 EPISODES  •  SHONEN</text>
+  </g>
+  <rect x="48" y="640" width="90" height="4" fill="#f06a55"/>
+  <rect x="48" y="858" width="504" height="2" fill="#f06a55" opacity=".35"/>
+  <text x="552" y="66" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#f2d6d0" opacity=".7">WATCHLOG DEMO</text>
+</svg>
