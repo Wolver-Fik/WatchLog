@@ -11,7 +11,7 @@
 
 ## English
 
-### What it does
+### Functions
 
 - **Cinematic, distraction-free UI** — obsidian surfaces, crimson/copper accents, 2:3 posters, sharp borders and five selectable themes (`crimson`, `copper`, `emerald`, `sapphire`, `violet`).
 - **True offline-first PWA** — installable on Android, iOS and desktop with the `watchlog-v5` Cache-First service worker. IndexedDB is the source of truth, with an automatic `localStorage` migration for the original prototype.
