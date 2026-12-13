@@ -610,18 +610,46 @@ async function searchItunes(query, signal, options = {}) {
   const lang = String(options.lang || "en").toLowerCase().slice(0, 2);
   const country = normalizeItunesCountry(options.country, lang);
   const langParam = lang === "en" ? "en_us" : `${lang}_${lang}`;
-  const url = `${ITUNES}?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=10&country=${encodeURIComponent(country)}&lang=${encodeURIComponent(langParam)}`;
-  let data;
-  try {
-    data = await fetchJSON(url, { signal });
-  } catch (error) {
-    if (error?.name === "AbortError") throw error;
-    data = await itunesJSONP(url);
+
+  async function requestStorefront(storefront) {
+    const url = `${ITUNES}?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=25&country=${encodeURIComponent(storefront)}&lang=${encodeURIComponent(langParam)}`;
+    try {
+      return await fetchJSON(url, { signal, timeoutMs: 5000 });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return itunesJSONP(url);
+    }
   }
-  return (Array.isArray(data?.results) ? data.results : [])
+
+  const normalizeResults = (data) => (Array.isArray(data?.results) ? data.results : [])
     .filter((track) => track && (track.trackName || track.collectionName))
-    .slice(0, 10)
     .map(normalizeItunesTrack);
+
+  let data;
+  let results = [];
+  let primaryError = null;
+  try {
+    data = await requestStorefront(country);
+    results = normalizeResults(data);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    primaryError = error;
+  }
+
+  // Some titles are not listed in every regional iTunes storefront. Retry the
+  // broad US catalog when the selected storefront returns no usable movies.
+  if (!results.length && country !== "US") {
+    try {
+      data = await requestStorefront("US");
+      results = normalizeResults(data);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (!primaryError) primaryError = error;
+    }
+  }
+
+  if (!results.length && primaryError) throw primaryError;
+  return results.slice(0, 25);
 }
 
 function rank(results, query) {
@@ -692,8 +720,23 @@ export async function searchTitles(query, options = {}) {
     }
   }
 
-  const ranked = rank(dedupe(results), term).slice(0, options.limit || 14);
-  if (ranked.length) cache.set(key, ranked);
+  const ordered = rank(dedupe(results), term);
+  const limit = Math.max(1, Number(options.limit) || 14);
+  let ranked = ordered.slice(0, limit);
+
+  // In an "all" search, reserve visibility for each available source so a
+  // batch of series/anime matches cannot push every movie out of the list.
+  if (type === "all") {
+    const sourceLeaders = ["tvmaze", "jikan", "itunes"]
+      .map((source) => ordered.find((entry) => entry.source === source))
+      .filter(Boolean);
+    const leaders = new Set(sourceLeaders);
+    ranked = [...sourceLeaders, ...ordered.filter((entry) => !leaders.has(entry))].slice(0, limit);
+  }
+
+  // Do not cache partial results: a temporary source outage must not hide
+  // movies (or other source types) on every subsequent search for this term.
+  if (ranked.length && errors.length === 0) cache.set(key, ranked);
   return { results: ranked, offline: false, errors };
 }
 

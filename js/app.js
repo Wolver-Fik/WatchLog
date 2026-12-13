@@ -1522,7 +1522,7 @@ function titleForm(title) {
       <div class="form-grid">
         ${field(t("form.title"), `<input type="text" name="title" required value="${esc(draft.title)}" placeholder="${esc(t("form.titlePlaceholder"))}" autocomplete="off">`, "span-2")}
         ${field(t("form.type"), `<select name="type" data-form-type>${typeOptions}</select>`)}
-        ${field(t("form.status"), `<select name="status">${statusOptions}</select>`)}
+        ${field(t("form.status"), `<select name="status" data-form-status>${statusOptions}</select>`)}
         ${field(t("form.platform"), platformControl(draft.platform))}
         ${field(t("form.year"), `<input type="number" name="year" min="0" max="2100" step="1" value="${year || ""}" inputmode="numeric">`)}
         <div class="span-2" data-group="episodic">
@@ -1608,6 +1608,17 @@ function titleForm(title) {
   </form>`;
 }
 
+function updateProgressFieldState(form) {
+  if (!form) return;
+  const completed = form.elements.status?.value === "completed";
+  for (const name of ["season", "episode"]) {
+    const input = form.elements[name];
+    if (!input) continue;
+    input.disabled = completed;
+    input.setAttribute("aria-disabled", String(completed));
+  }
+}
+
 function updateTypeVisibility(form) {
   if (!form) return;
   const type = form.elements.type?.value || "series";
@@ -1615,6 +1626,7 @@ function updateTypeVisibility(form) {
   $$("[data-group='episodic']", form).forEach((element) => {
     element.hidden = movie;
   });
+  updateProgressFieldState(form);
   const runtimeField = form.elements.runtime?.closest(".field");
   if (runtimeField) runtimeField.hidden = !movie;
   const runtimeHint = form.elements.runtime?.closest(".field")?.nextElementSibling;
@@ -1636,7 +1648,9 @@ function bindTitleFormEvents(form) {
   });
   const structureSelect = form.querySelector("[data-catalog-structure]");
   structureSelect?.addEventListener("change", () => applyFormStructure(form, structureSelect.value));
+  form.elements.status?.addEventListener("change", () => updateProgressFieldState(form));
   syncPlatformControl(form);
+  updateProgressFieldState(form);
 }
 
 function openTitleForm(title) {
@@ -1846,6 +1860,12 @@ function serializeForm(form) {
   const existing = state.titles.find((entry) => entry.id === form.elements.id.value);
   const status = form.elements.status.value;
   const now = new Date().toISOString();
+  const completedPosition = status === "completed" && !isMovie && total > 0
+    ? positionForGlobal({ seasons, totalEpisodes: total }, total)
+    : null;
+  const completedMinute = status === "completed" && isMovie
+    ? Math.max(0, int(form.elements.runtime.value, 0) || int(form.elements.minute.value, 0))
+    : int(form.elements.minute.value, 0);
 
   return normalizeTitle({
     id: form.elements.id.value || createId("title"),
@@ -1855,9 +1875,9 @@ function serializeForm(form) {
     platform: platformValue(form),
     genres: form.elements.genres.value,
     year: form.elements.year.value,
-    season: isMovie ? 1 : form.elements.season.value,
-    episode: isMovie ? 0 : form.elements.episode.value,
-    minute: form.elements.minute.value,
+    season: isMovie ? 1 : completedPosition?.season ?? form.elements.season.value,
+    episode: isMovie ? 0 : completedPosition?.episode ?? form.elements.episode.value,
+    minute: isMovie ? completedMinute : status === "completed" ? 0 : form.elements.minute.value,
     seasons,
     baseSeasons: baseSeasons.length ? baseSeasons : seasons,
     catalogStructure: isMovie ? "official" : normalizeStructureId(form.elements.catalogStructure.value),
@@ -1892,7 +1912,9 @@ function submitTitleForm(form) {
   persist();
   closeModal();
   renderView();
-  toast(t("toast.saved"));
+  toast(payload.status === "completed"
+    ? payload.type === "movie" ? t("toast.movieCompleted") : t("toast.completed")
+    : t("toast.saved"));
 }
 
 /* --------------------------------------------------------------------------

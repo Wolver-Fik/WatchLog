@@ -788,6 +788,12 @@ input[type="number"] {
   font-variant-numeric: tabular-nums;
 }
 
+.title-form input:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
 input[type="file"] {
   padding: 0.52rem;
   color: var(--muted);
