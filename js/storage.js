@@ -142,7 +142,7 @@ function normalizeFiller(value) {
       if (range && typeof range === "object") {
         const from = Math.max(1, Math.round(Number(range.from ?? range.start ?? range[0]) || 1));
         const to = Math.max(1, Math.round(Number(range.to ?? range.end ?? range[1]) || 1));
-        return { from: Math.min(from, to), to: Math.max(from, to) };
+        return { from: Math.min(from, to), to: Math.max(from, to), status: range.status === "skipped" ? "skipped" : "watched" };
       }
       return null;
     })

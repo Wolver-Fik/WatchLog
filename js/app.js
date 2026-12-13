@@ -346,6 +346,20 @@ function nextCanonEpisode(title, fromGlobal) {
   return null;
 }
 
+function skippedFillerCount(title) {
+  if (!title || title.type === "movie" || !Array.isArray(title.filler)) return 0;
+  const cur = Math.floor(currentGlobalEpisode(title));
+  let skipped = 0;
+  for (const r of title.filler) {
+    if (r && r.status === "skipped") {
+      const end = Math.min(Number(r.to) || 0, cur);
+      const start = Math.max(1, Number(r.from) || 1);
+      if (end >= start) skipped += end - start + 1;
+    }
+  }
+  return skipped;
+}
+
 function canonStats(title) {
   const total = totalEpisodes(title);
   const fillerTotal = Math.min(fillerCount(title), total);
@@ -767,7 +781,7 @@ function episodeProgressMarkup(title) {
       ${minute > 0 ? `<span>${esc(t("card.minute", { minute: formatNumber(minute), runtime: formatNumber(runtime) }))}</span>` : ""}
       <strong>${esc(t("card.remaining", { count: formatNumber(Math.max(0, total - Math.floor(watched))) }))}</strong>
     </div>
-    ${hasFiller ? `<div class="canon-meter">${icon("sparkles")}<span>${esc(t("card.canonPercent", { percent: formatDecimal(canon.percent, 0) }))}</span><strong>${esc(t("card.fillerSkipped", { count: formatNumber(canon.fillerWatched) }))}</strong></div>` : ""}
+    ${hasFiller ? `<div class="canon-meter">${icon("sparkles")}<span>${esc(t("card.canonPercent", { percent: formatDecimal(canon.percent, 0) }))}</span><strong>${esc(skippedFillerCount(title) > 0 ? t("card.fillerSummary", { watched: formatNumber(Math.max(0, canon.fillerWatched - skippedFillerCount(title))), skipped: formatNumber(skippedFillerCount(title)) }) : t("card.fillerSkipped", { count: formatNumber(canon.fillerWatched) }))}</strong></div>` : ""}
   </div>`;
 }
 
@@ -1335,6 +1349,9 @@ function skipFiller(id) {
     return;
   }
   const skipped = next - current;
+  if (Array.isArray(title.filler)) {
+    title.filler = title.filler.map((r) => (current >= r.from && current <= r.to ? { ...r, status: "skipped" } : r));
+  }
   const position = positionForGlobal(title, next);
   title.season = position.season;
   title.episode = position.episode;
@@ -1446,7 +1463,7 @@ function titleForm(title) {
     filler: [],
     source: "manual",
   };
-  draftFiller = (draft.filler || []).map((range) => ({ ...range }));
+  draftFiller = (draft.filler || []).map((range) => ({ ...range, status: range.status === "skipped" ? "skipped" : "watched" }));
   const posterValue = draft.poster || "";
   const posterData = posterValue.startsWith("data:") ? posterValue : "";
   const posterUrl = posterValue.startsWith("data:") ? "" : posterValue;
@@ -1572,6 +1589,7 @@ function titleForm(title) {
           <label class="field"><span>${esc(t("form.episode"))} B</span><input type="number" name="fillerTo" min="1" step="1" inputmode="numeric"></label>
           <button class="btn" type="button" data-action="addFiller">${icon("plus")}${esc(t("action.add"))}</button>
           <button class="btn btn-ghost" type="button" data-action="importFormFiller">${icon("sparkles")}${esc(t("filler.import"))}</button>
+          <button class="btn btn-sm btn-ghost" type="button" data-action="markPriorFillerSkipped">${icon("skip")}${esc(t("filler.markPriorSkipped"))}</button>
         </div>
         <div class="filler-list" id="fillerList"></div>
       </div>
@@ -1641,13 +1659,13 @@ function renderDraftFiller() {
     container.innerHTML = `<div class="filler-empty">${esc(t("filler.none"))}</div>`;
     return;
   }
-  container.innerHTML = draftFiller
-    .map(
-      (range, index) => `<div class="filler-item">
-        <span>${esc(t("card.seasonEpisode", { season: "—", episode: `${range.from}–${range.to}` }))}</span>
-        <button class="btn btn-sm btn-danger" type="button" data-action="removeFiller" data-index="${index}">${icon("trash")}${esc(t("action.remove"))}</button>
-      </div>`,
-    )
+    container.innerHTML = draftFiller
+    .map((range, index) => {
+      const skipped = range.status === "skipped";
+      const label = skipped ? t("filler.statusSkipped") : t("filler.statusWatched");
+      const cls = skipped ? "btn btn-sm btn-ghost" : "btn btn-sm btn-primary";
+      return '<div class="filler-item"><span>Ep. ' + formatNumber(range.from) + "\u2013" + formatNumber(range.to) + '</span><div class="group" style="display:flex;gap:0.4rem;align-items:center;"><button class="' + cls + '" type="button" data-action="toggleFillerStatus" data-index="' + index + '">' + (skipped ? icon("skip") : icon("check")) + esc(label) + '</button><button class="btn btn-sm btn-danger" type="button" data-action="removeFiller" data-index="' + index + '">' + icon("trash") + esc(t("action.remove")) + "</button></div></div>";
+    })
     .join("");
 }
 
@@ -2722,13 +2740,29 @@ function handleAction(action, target) {
         toast(t("filler.invalid"));
         break;
       }
-      draftFiller.push({ from, to });
+      draftFiller.push({ from, to, status: "watched" });
       draftFiller.sort((a, b) => a.from - b.from);
       form.elements.fillerFrom.value = "";
       form.elements.fillerTo.value = "";
       renderDraftFiller();
       toast(t("filler.added"));
       form.elements.fillerFrom.focus();
+      break;
+    }
+    case "toggleFillerStatus": {
+      const idx = Number(target.dataset.index);
+      if (draftFiller[idx]) {
+        draftFiller[idx].status = draftFiller[idx].status === "skipped" ? "watched" : "skipped";
+        renderDraftFiller();
+      }
+      break;
+    }
+    case "markPriorFillerSkipped": {
+      const form = target.closest("form");
+      const cur = form ? absoluteEpisode(formSeasonList(form), form.elements.season?.value, form.elements.episode?.value) : 1;
+      draftFiller = draftFiller.map((r) => (r.to <= cur ? { ...r, status: "skipped" } : r));
+      renderDraftFiller();
+      toast(t("filler.statusSkipped"));
       break;
     }
     case "removeFiller":
