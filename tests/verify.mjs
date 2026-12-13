@@ -104,7 +104,7 @@ function staticChecks() {
   }
 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  check(/watchlog-v1\.5\.2/.test(sw), "service worker: cache name watchlog-v1.5.3 is missing");
+  check(/watchlog-v1\.5\.3/.test(sw), "service worker: cache name watchlog-v1.5.3 is missing");
   check(/skipWaiting\(\)/.test(sw), "service worker: skipWaiting() is missing");
   check(/clients\.claim\(\)/.test(sw), "service worker: clients.claim() is missing");
   check(!/https?:\/\//.test(sw), "service worker: external URLs are not allowed");
