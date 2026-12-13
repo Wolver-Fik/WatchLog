@@ -1571,6 +1571,7 @@ function titleForm(title) {
           <label class="field"><span>${esc(t("form.episode"))} A</span><input type="number" name="fillerFrom" min="1" step="1" inputmode="numeric"></label>
           <label class="field"><span>${esc(t("form.episode"))} B</span><input type="number" name="fillerTo" min="1" step="1" inputmode="numeric"></label>
           <button class="btn" type="button" data-action="addFiller">${icon("plus")}${esc(t("action.add"))}</button>
+          <button class="btn btn-ghost" type="button" data-action="importFormFiller">${icon("sparkles")}${esc(t("filler.import"))}</button>
         </div>
         <div class="filler-list" id="fillerList"></div>
       </div>
@@ -2559,6 +2560,48 @@ function clearFilters() {
   renderCatalog();
 }
 
+async function importFillerForTitle(id, triggerBtn) {
+  const title = state.titles.find((entry) => entry.id === id);
+  if (!title) return;
+  if (!isOnline()) { toast(t("offline.title")); return; }
+  const prevHtml = triggerBtn ? triggerBtn.innerHTML : "";
+  if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.innerHTML = '<span class="spinner"></span>' + esc(t("filler.importing")); }
+  try {
+    const malId = title.source === "jikan" ? Number(title.sourceId) || 0 : 0;
+    const res = await fetchAnimeFillerRanges(title.title, { malId });
+    if (!res || !res.rangesList || !res.rangesList.length) { toast(t("filler.importNone")); return; }
+    title.filler = parseFillerRanges([...(title.filler || []), ...res.rangesList]);
+    title.updatedAt = new Date().toISOString();
+    persist();
+    renderView();
+    toast(t("filler.importDone", { count: formatNumber(res.count), ranges: res.ranges }));
+  } catch {
+    toast(t("filler.importError"));
+  } finally {
+    if (triggerBtn && document.body.contains(triggerBtn)) { triggerBtn.disabled = false; triggerBtn.innerHTML = prevHtml; }
+  }
+}
+
+async function importFillerForForm(form, triggerBtn) {
+  if (!form) return;
+  const query = String(form.elements.title?.value || "").trim();
+  if (!query) { toast(t("filler.importMissingTitle")); form.elements.title?.focus(); return; }
+  if (!isOnline()) { toast(t("offline.title")); return; }
+  const prevHtml = triggerBtn ? triggerBtn.innerHTML : "";
+  if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.innerHTML = '<span class="spinner"></span>' + esc(t("filler.importing")); }
+  try {
+    const res = await fetchAnimeFillerRanges(query);
+    if (!res || !res.rangesList || !res.rangesList.length) { toast(t("filler.importNone")); return; }
+    draftFiller = parseFillerRanges([...draftFiller, ...res.rangesList]);
+    renderDraftFiller();
+    toast(t("filler.importDone", { count: formatNumber(res.count), ranges: res.ranges }));
+  } catch {
+    toast(t("filler.importError"));
+  } finally {
+    if (triggerBtn && document.body.contains(triggerBtn)) { triggerBtn.disabled = false; triggerBtn.innerHTML = prevHtml; }
+  }
+}
+
 function handleAction(action, target) {
   const id = target.dataset.id;
   switch (action) {
@@ -2604,6 +2647,12 @@ function handleAction(action, target) {
       break;
     case "skipFiller":
       skipFiller(id);
+      break;
+    case "importFiller":
+      importFillerForTitle(id, target);
+      break;
+    case "importFormFiller":
+      importFillerForForm(target.closest("form"), target);
       break;
     case "quickAdjust": {
       const title = state.titles.find((entry) => entry.id === id);
