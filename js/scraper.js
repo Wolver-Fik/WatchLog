@@ -23,15 +23,15 @@ export function isOnline() {
   }
 }
 
-function withTimeout(ms = 9000) {
+function withTimeout(ms = 2800) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   return { signal: controller.signal, done: () => clearTimeout(timer) };
 }
 
-async function fetchJSON(url, { signal } = {}) {
-  const timeout = withTimeout();
-  const combined = signal || timeout.signal;
+async function fetchJSON(url, { signal, timeoutMs = 2800 } = {}) {
+  const timeout = withTimeout(timeoutMs);
+  const combined = signal && typeof AbortSignal !== "undefined" && AbortSignal.any ? AbortSignal.any([signal, timeout.signal]) : timeout.signal;
   try {
     const response = await fetch(url, {
       signal: combined,
@@ -54,7 +54,7 @@ function itunesJSONP(url) {
     }
     const callback = `__watchlogJsonp${Date.now()}_${(jsonpCounter += 1)}`;
     const script = document.createElement("script");
-    const timer = setTimeout(() => cleanup(new Error("JSONP timeout")), 9000);
+    const timer = setTimeout(() => cleanup(new Error("JSONP timeout")), 2600);
 
     function cleanup(error) {
       clearTimeout(timer);
@@ -83,7 +83,7 @@ async function translateText(text, targetLang) {
   const lang = String(targetLang || "").toLowerCase().slice(0, 2);
   if (!value || !lang || lang === "en" || !isOnline()) return value;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const timer = setTimeout(() => controller.abort(), 1800);
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(lang)}&dt=t&q=${encodeURIComponent(value.slice(0, 1200))}`;
     const response = await fetch(url, { signal: controller.signal, mode: "cors", credentials: "omit" });
