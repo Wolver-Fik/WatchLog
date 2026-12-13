@@ -907,13 +907,14 @@ function activityTotals(title) {
 }
 
 function totalTitleMinutes(title) {
-  // current position plus all recorded historical activity (rewatches are recorded there).
-  return Math.max(0, titleMinutes(title) + (activityTotals(title).minutes || 0));
+  const runtime = Number(title?.episodeRuntime) || (title?.type === "anime" ? 24 : 45);
+  const skippedMins = title?.type === "movie" ? 0 : skippedFillerCount(title) * runtime;
+  return Math.max(0, titleMinutes(title) - skippedMins + (activityTotals(title).minutes || 0));
 }
 
 function totalTitleEpisodes(title) {
   if (!title || title.type === "movie") return 0;
-  return Math.max(0, Math.floor(watchedEpisodes(title)) + (activityTotals(title).episodes || 0));
+  return Math.max(0, Math.floor(watchedEpisodes(title)) - skippedFillerCount(title) + (activityTotals(title).episodes || 0));
 }
 
 function analyticsData() {
@@ -952,8 +953,8 @@ function analyticsData() {
       // To avoid double-counting we rely on activityByYear for completed deltas and also count ongoing current-position
       // only if no activity was recorded but there is progress updated this year.
       if (!y && title.status === "watching") {
-        yearly.minutes += Math.max(0, titleMinutes(title));
-        yearly.episodes += title.type === "movie" ? 0 : Math.floor(watchedEpisodes(title));
+        yearly.minutes += totalTitleMinutes(title);
+        yearly.episodes += title.type === "movie" ? 0 : totalTitleEpisodes(title);
       }
     }
   }
