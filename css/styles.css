@@ -851,6 +851,19 @@ select {
   overflow-wrap: break-word;
 }
 
+.tag-button {
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.tag-button:hover,
+.tag-button:focus-visible {
+  border-color: var(--accent-ring);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
 .tag-accent {
   border-color: var(--accent-ring);
   background: var(--accent-soft);

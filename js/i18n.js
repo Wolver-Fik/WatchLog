@@ -105,6 +105,14 @@ const KEYS = [
   "report.activityOnly",
   "form.resultLoaded",
   "form.searchAnother",
+  "form.catalogStructure",
+  "form.catalogStructureHint",
+  "catalog.structure.official",
+  "catalog.structure.netflix",
+  "catalog.structure.crunchyroll",
+  "catalog.structure.continuous",
+  "catalog.structure.custom",
+  "catalog.structureSummary",
 ];
 
 const VALUES = {
@@ -421,7 +429,15 @@ const VALUES = {
     "Episodes this year",
     "Shows only activity recorded in the selected year.",
     "Loaded from {source}",
-    "Search another"
+    "Search another",
+    "Catalog structure / edition",
+    "Choose how this platform groups seasons. Progress converts automatically.",
+    "Official / TV",
+    "Netflix",
+    "Crunchyroll (sagas/parts)",
+    "Continuous numbering (1 block)",
+    "Custom",
+    "{seasons} seasons · {episodes} episodes"
   ],
 
   es: [
@@ -737,7 +753,15 @@ const VALUES = {
     "Episodios este año",
     "Muestra solo la actividad registrada en el año seleccionado.",
     "Datos cargados desde {source}",
-    "Buscar otro"
+    "Buscar otro",
+    "Estructura / edición de catálogo",
+    "Elige cómo agrupa las temporadas esta plataforma. El progreso se convierte automáticamente.",
+    "Oficial / TV",
+    "Netflix",
+    "Crunchyroll (sagas/partes)",
+    "Numeración continua (1 bloque)",
+    "Personalizada",
+    "{seasons} temporadas · {episodes} episodios"
   ],
 
   pt: [
@@ -1053,7 +1077,15 @@ const VALUES = {
     "Episódios neste ano",
     "Mostra apenas a atividade registrada no ano selecionado.",
     "Dados carregados de {source}",
-    "Buscar outro"
+    "Buscar outro",
+    "Estrutura / edição de catálogo",
+    "Escolha como esta plataforma agrupa as temporadas. O progresso é convertido automaticamente.",
+    "Oficial / TV",
+    "Netflix",
+    "Crunchyroll (sagas/partes)",
+    "Numeração contínua (1 bloco)",
+    "Personalizada",
+    "{seasons} temporadas · {episodes} episódios"
   ],
 
   fr: [
@@ -1369,7 +1401,15 @@ const VALUES = {
     "Épisodes cette année",
     "Affiche uniquement l'activité enregistrée pour l'année sélectionnée.",
     "Données chargées depuis {source}",
-    "Chercher un autre"
+    "Chercher un autre",
+    "Structure / édition du catalogue",
+    "Choisissez comment cette plateforme regroupe les saisons. La progression est convertie automatiquement.",
+    "Officielle / TV",
+    "Netflix",
+    "Crunchyroll (sagas/parties)",
+    "Numérotation continue (1 bloc)",
+    "Personnalisée",
+    "{seasons} saisons · {episodes} épisodes"
   ],
 
   de: [
@@ -1685,7 +1725,15 @@ const VALUES = {
     "Episoden dieses Jahr",
     "Zeigt nur Aktivitäten aus dem ausgewählten Jahr.",
     "Daten geladen von {source}",
-    "Andere Suche"
+    "Andere Suche",
+    "Katalogstruktur / Ausgabe",
+    "Wähle, wie diese Plattform Staffeln gruppiert. Der Fortschritt wird automatisch umgerechnet.",
+    "Offiziell / TV",
+    "Netflix",
+    "Crunchyroll (Sagas/Teile)",
+    "Durchgehende Nummerierung (1 Block)",
+    "Benutzerdefiniert",
+    "{seasons} Staffeln · {episodes} Episoden"
   ],
 
   it: [
@@ -2001,7 +2049,15 @@ const VALUES = {
     "Episodi quest'anno",
     "Mostra solo l'attività registrata nell'anno selezionato.",
     "Dati caricati da {source}",
-    "Cerca un altro"
+    "Cerca un altro",
+    "Struttura / edizione del catalogo",
+    "Scegli come questa piattaforma raggruppa le stagioni. I progressi vengono convertiti automaticamente.",
+    "Ufficiale / TV",
+    "Netflix",
+    "Crunchyroll (saghe/parti)",
+    "Numerazione continua (1 blocco)",
+    "Personalizzata",
+    "{seasons} stagioni · {episodes} episodi"
   ],
 
   ja: [
@@ -2317,7 +2373,15 @@ const VALUES = {
     "今年のエピソード数",
     "選択した年に記録されたアクティビティのみを表示します。",
     "{source} から読み込みました",
-    "別の作品を検索"
+    "別の作品を検索",
+    "カタログ構成 / エディション",
+    "このプラットフォームのシーズン構成を選択します。進捗は自動的に変換されます。",
+    "公式 / TV",
+    "Netflix",
+    "Crunchyroll（サーガ/パート）",
+    "連続番号（1ブロック）",
+    "カスタム",
+    "{seasons} シーズン · {episodes} エピソード"
   ],
 
   ko: [
@@ -2633,7 +2697,15 @@ const VALUES = {
     "올해 에피소드",
     "선택한 연도에 기록된 활동만 표시합니다.",
     "{source}에서 불러왔습니다",
-    "다른 작품 검색"
+    "다른 작품 검색",
+    "카탈로그 구조 / 에디션",
+    "이 플랫폼에서 시즌을 묶는 방식을 선택하세요. 진행 상황은 자동으로 변환됩니다.",
+    "공식 / TV",
+    "Netflix",
+    "Crunchyroll (사가/파트)",
+    "연속 번호 (1블록)",
+    "사용자 지정",
+    "{seasons} 시즌 · {episodes} 에피소드"
   ],
 };
 

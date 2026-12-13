@@ -3,6 +3,8 @@
  * TVMaze (series/anime detection), Jikan (anime), iTunes (movies). Manual entry always wins.
  */
 
+import { knownProfile, seasonTotal, sanitizeSeasons } from "./catalog.js";
+
 const TVMAZE = "https://api.tvmaze.com";
 const JIKAN = "https://api.jikan.moe/v4";
 const ITUNES = "https://itunes.apple.com/search";
@@ -354,6 +356,73 @@ function countEpisodesBySeason(episodes) {
   return [...bySeason.entries()].sort((a, b) => a[0] - b[0]).map(([, count]) => count);
 }
 
+function tvmazeSeasonCounts(seasonsPayload, episodesPayload) {
+  const episodes = Array.isArray(episodesPayload) ? episodesPayload : [];
+  const seasonList = Array.isArray(seasonsPayload) ? seasonsPayload : [];
+  const counts = seasonList
+    .slice()
+    .sort((a, b) => (Number(a?.number) || 0) - (Number(b?.number) || 0))
+    .map((season) => {
+      const seasonNumber = Number(season?.number) || 0;
+      const order = Number(season?.episodeOrder) || 0;
+      if (order > 0) return order;
+      return episodes.filter((episode) => (Number(episode?.season) || 0) === seasonNumber).length;
+    })
+    .filter((count) => count > 0);
+  return counts.length ? counts : countEpisodesBySeason(episodes);
+}
+
+function lookupKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * TVMaze fallback for long/flat anime entries (Jikan returns one episode count,
+ * TVMaze exposes the complete season/episode list, never truncated).
+ */
+async function lookupTVMazeDetails(title, signal) {
+  const needle = lookupKey(title);
+  if (!needle) return null;
+  const results = await fetchJSON(`${TVMAZE}/search/shows?q=${encodeURIComponent(title)}`, { signal });
+  const shows = (Array.isArray(results) ? results : []).map((entry) => entry?.show).filter(Boolean);
+  if (!shows.length) return null;
+  const isAnime = (show) => show?.type === "Animation" && String(show?.language || "").toLowerCase() === "japanese";
+  const best =
+    shows.find((show) => lookupKey(show.name) === needle && isAnime(show)) ||
+    shows.find((show) => lookupKey(show.name) === needle) ||
+    shows.find((show) => isAnime(show) && lookupKey(show.name).includes(needle)) ||
+    shows.find((show) => isAnime(show));
+  if (!best) return null;
+  const id = encodeURIComponent(String(best.id));
+  const [seasonsPayload, episodesPayload] = await Promise.all([
+    fetchJSON(`${TVMAZE}/shows/${id}/seasons`).catch(() => []),
+    fetchJSON(`${TVMAZE}/shows/${id}/episodes`).catch(() => []),
+  ]);
+  const seasons = tvmazeSeasonCounts(seasonsPayload, episodesPayload);
+  const totalEpisodes = seasonTotal(seasons);
+  if (!totalEpisodes) return null;
+  return { show: best, seasons, totalEpisodes };
+}
+
+function applyCatalogProfile(payload) {
+  if (!payload || payload.type === "movie") return payload;
+  const profile = knownProfile(payload);
+  if (!profile) return payload;
+  const official = sanitizeSeasons(profile.official);
+  if (!official.length) return payload;
+  return {
+    ...payload,
+    baseSeasons: official,
+    catalogStructure: "official",
+    seasons: official,
+    totalEpisodes: seasonTotal(official),
+  };
+}
+
 /**
  * Enrich a selected result with source-specific details.
  */
@@ -381,8 +450,8 @@ export async function enrichResult(result, lang = "en") {
         })
         .filter((count) => count > 0);
       const fallbackSeasons = seasons.length ? seasons : countEpisodesBySeason(episodes);
-      const seasonTotal = fallbackSeasons.reduce((sum, count) => sum + count, 0);
-      const total = seasonTotal || episodes.length;
+      const seasonSum = fallbackSeasons.reduce((sum, count) => sum + count, 0);
+      const total = seasonSum || episodes.length;
       const isAnime = show?.type === "Animation" && String(show?.language || "").toLowerCase() === "japanese";
       const payload = {
         ...result,
@@ -398,7 +467,7 @@ export async function enrichResult(result, lang = "en") {
         year: parseYear(show?.premiered) || result.year,
       };
       payload.overview = await localizedOverview(payload.overview, targetLang);
-      return payload;
+      return applyCatalogProfile(payload);
     }
 
     if (result.source === "jikan" && result.sourceId) {
@@ -410,6 +479,17 @@ export async function enrichResult(result, lang = "en") {
         ...(Array.isArray(anime.themes) ? anime.themes.map((theme) => theme.name) : []),
         ...(Array.isArray(anime.demographics) ? anime.demographics.map((demo) => demo.name) : []),
       ]);
+      // Jikan returns a single flat episode count. Long-running anime get their
+      // complete, untruncated season breakdown from TVMaze instead.
+      let seasons = episodes ? [episodes] : [];
+      let seasonCount = episodes;
+      if (episodes > 40) {
+        const details = await lookupTVMazeDetails(anime.title_english || anime.title || result.title).catch(() => null);
+        if (details && details.totalEpisodes >= episodes) {
+          seasons = details.seasons;
+          seasonCount = details.totalEpisodes;
+        }
+      }
       const enriched = {
         ...result,
         type: "anime",
@@ -418,15 +498,15 @@ export async function enrichResult(result, lang = "en") {
         overview: stripHtml(anime.synopsis) || result.overview,
         poster: anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || result.poster,
         genres: genres.length ? genres : result.genres,
-        totalEpisodes: episodes,
-        seasons: episodes ? [episodes] : [],
+        totalEpisodes: seasonCount,
+        seasons,
         episodeRuntime: parseDuration(anime.duration) || result.episodeRuntime || 24,
         rating: normalizeRating(anime.score) || result.rating,
         network: anime.studios?.[0]?.name || result.network,
         status: anime.status || result.status,
       };
       enriched.overview = await localizedOverview(enriched.overview, targetLang);
-      return enriched;
+      return applyCatalogProfile(enriched);
     }
 
     if (result.source === "itunes") {

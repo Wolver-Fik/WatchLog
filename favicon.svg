@@ -1,16 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WatchLog">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#151b2a"/>
-      <stop offset="1" stop-color="#07090d"/>
+    <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F43F5E"/>
+      <stop offset="1" stop-color="#E11D48"/>
     </linearGradient>
+    <linearGradient id="rubyDeep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F43F5E"/>
+      <stop offset="1" stop-color="#BE123C"/>
+    </linearGradient>
+    <clipPath id="barClip">
+      <rect x="12.8" y="13.76" width="38.4" height="7.36" rx="1.8"/>
+    </clipPath>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#e11d48" stroke-width="2"/>
-  <path d="M13 14h38v10H13z" fill="#f43f5e"/>
-  <path d="M18 14l-4 10M30 14l-4 10M42 14l-4 10" stroke="#0c1018" stroke-width="4"/>
-  <rect x="14" y="26" width="36" height="26" rx="5" fill="#e11d48"/>
-  <rect x="17" y="29" width="30" height="20" rx="3" fill="#101622"/>
-  <path d="M28 34l9 5-9 5z" fill="#f8fafc"/>
-  <path d="M30 37.5l4 2.2-4 2.2z" fill="#f43f5e"/>
+  <rect width="64" height="64" rx="14" fill="#090B10"/>
+  <rect x="12.8" y="13.76" width="38.4" height="7.36" rx="1.8" fill="url(#ruby)"/>
+  <g clip-path="url(#barClip)" stroke="#0b0e14" stroke-width="2.7">
+    <path d="M17 13.76l-2.7 7.36M22.4 13.76l-2.7 7.36M27.8 13.76l-2.7 7.36M33.2 13.76l-2.7 7.36M38.6 13.76l-2.7 7.36M44 13.76l-2.7 7.36M49.4 13.76l-2.7 7.36"/>
+  </g>
+  <rect x="12.8" y="20.16" width="38.4" height="28.8" rx="4.8" fill="url(#rubyDeep)"/>
+  <rect x="15.04" y="22.4" width="33.92" height="24.32" rx="3.3" fill="#0C1018"/>
+  <rect x="15.04" y="20.93" width="33.92" height="0.9" rx="0.45" fill="#ffffff" opacity="0.21"/>
+  <path d="M26.56 25.6v16.64L40.64 33.92z" fill="#F8FAFC"/>
+  <g fill="#0C1018" opacity="0.86">
+    <rect x="16.64" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="21.12" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="25.6" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="30.08" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="34.56" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="39.04" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="43.52" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+  </g>
 </svg>

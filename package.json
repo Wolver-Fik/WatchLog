@@ -1,6 +1,6 @@
 {
   "name": "watchlog",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "description": "WatchLog — a private, offline-first cinematic tracker for series, movies and anime.",
   "type": "module",

@@ -93,15 +93,16 @@ function staticChecks() {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
   check(manifest.name === "WatchLog", "manifest: name is not WatchLog");
   check(manifest.short_name === "WatchLog", "manifest: short_name is not WatchLog");
-  check(manifest.version === "1.5", "manifest: version is not 1.5");
+  check(manifest.version === "1.5.1", "manifest: version is not 1.5.1");
   check(manifest.display === "standalone", "manifest: display is not standalone");
   for (const icon of manifest.icons || []) {
     check(!/^(https?:|\/)/.test(icon.src), `manifest: non-relative icon path ${icon.src}`);
-    check(fs.existsSync(path.join(root, icon.src)), `manifest: missing icon ${icon.src}`);
+    const iconPath = icon.src.split("?")[0];
+    check(fs.existsSync(path.join(root, iconPath)), `manifest: missing icon ${iconPath}`);
   }
 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  check(/watchlog-v5/.test(sw), "service worker: cache name watchlog-v5 is missing");
+  check(/watchlog-v1\.5\.1/.test(sw), "service worker: cache name watchlog-v1.5.1 is missing");
   check(/skipWaiting\(\)/.test(sw), "service worker: skipWaiting() is missing");
   check(/clients\.claim\(\)/.test(sw), "service worker: clients.claim() is missing");
   check(!/https?:\/\//.test(sw), "service worker: external URLs are not allowed");
@@ -116,6 +117,101 @@ function staticChecks() {
     readme.includes("[PolyForm Noncommercial License 1.0.0](LICENSE) © 2026 Wolver-Fik."),
     "README: license line is missing or altered",
   );
+}
+
+function assetChecks() {
+  const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const file of ["icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"]) {
+    const absolute = path.join(root, file);
+    check(fs.existsSync(absolute), `icons: ${file} is missing`);
+    if (!fs.existsSync(absolute)) continue;
+    const buffer = fs.readFileSync(absolute);
+    check(buffer.length > 1000, `icons: ${file} is suspiciously small (${buffer.length} bytes)`);
+    check(buffer.subarray(0, 8).equals(pngSignature), `icons: ${file} is not a valid PNG`);
+  }
+
+  const ico = path.join(root, "favicon.ico");
+  check(fs.existsSync(ico), "icons: favicon.ico is missing");
+  if (fs.existsSync(ico)) {
+    const buffer = fs.readFileSync(ico);
+    check(buffer.length > 500, `icons: favicon.ico is suspiciously small (${buffer.length} bytes)`);
+    check(buffer.readUInt16LE(0) === 0 && buffer.readUInt16LE(2) === 1, "icons: favicon.ico has an invalid header");
+    check(buffer.readUInt16LE(4) >= 1, "icons: favicon.ico contains no images");
+  }
+
+  const svg = fs.readFileSync(path.join(root, "favicon.svg"), "utf8");
+  check(svg.includes("#090B10"), "icons: favicon.svg is missing the solid dark background");
+  check(!/stroke="#e11d48"/i.test(svg), "icons: favicon.svg still draws the old outer frame");
+}
+
+async function catalogScraperChecks() {
+  const { enrichResult } = await import("../js/scraper.js");
+  const { absoluteEpisode, applyStructure, seasonTotal } = await import("../js/catalog.js");
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const json = (value) => ({ ok: true, json: async () => value });
+  const tvmazeSeasons = [57, 32, 18, 25, 24, 31, 24, 20, 21, 28, 220];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("jikan.moe")) {
+      return json({
+        data: {
+          title: "Naruto Shippuden",
+          title_english: "Naruto: Shippuuden",
+          episodes: 500,
+          year: 2007,
+          synopsis: "Naruto returns after two and a half years of training.",
+          images: { jpg: { large_image_url: "" } },
+          genres: [{ name: "Action" }],
+          themes: [{ name: "Martial Arts" }],
+          demographics: [{ name: "Shounen" }],
+          duration: "23 min per ep",
+          score: 8.2,
+          studios: [{ name: "Pierrot" }],
+          status: "Finished Airing",
+          aired: { from: "2007-02-15T00:00:00+00:00" },
+        },
+      });
+    }
+    if (url.includes("search/shows")) {
+      return json([{ show: { id: 488, name: "Naruto Shippuden", type: "Animation", language: "Japanese" } }]);
+    }
+    if (url.includes("/shows/488/seasons")) {
+      return json(tvmazeSeasons.map((episodeOrder, index) => ({ number: index + 1, episodeOrder })));
+    }
+    if (url.includes("/shows/488/episodes")) return json([]);
+    return json({});
+  };
+
+  try {
+    const enriched = await enrichResult(
+      { source: "jikan", sourceId: 1735, title: "Naruto Shippuden", type: "anime", totalEpisodes: 500 },
+      "en",
+    );
+    check(enriched.totalEpisodes === 500, `scraper: Naruto Shippuden should have 500 episodes (found ${enriched.totalEpisodes})`);
+    check(Array.isArray(enriched.seasons) && enriched.seasons.length === 21, `scraper: expected 21 official seasons (found ${enriched.seasons?.length})`);
+    check(seasonTotal(enriched.seasons) === 500, `scraper: official seasons do not sum to 500 (${seasonTotal(enriched.seasons)})`);
+    check(
+      calls.some((url) => url.includes("/shows/488/seasons")) && calls.some((url) => url.includes("/shows/488/episodes")),
+      "scraper: long anime did not query the TVMaze season/episode breakdown",
+    );
+
+    const netflix = { ...enriched, season: 10, episode: 5 };
+    const netflixGlobal = absoluteEpisode(netflix.seasons, netflix.season, netflix.episode);
+    const crunchyroll = applyStructure(netflix, "crunchyroll");
+    check(crunchyroll.catalogStructure === "crunchyroll", "catalog: structure was not switched to Crunchyroll");
+    check(crunchyroll.seasons.length === 29, `catalog: expected 29 Crunchyroll parts (found ${crunchyroll.seasons.length})`);
+    check(seasonTotal(crunchyroll.seasons) === 500, `catalog: Crunchyroll parts do not sum to 500 (${seasonTotal(crunchyroll.seasons)})`);
+    check(
+      absoluteEpisode(crunchyroll.seasons, crunchyroll.season, crunchyroll.episode) === netflixGlobal,
+      "catalog: absolute episode was not preserved when switching to Crunchyroll",
+    );
+    const roundTrip = applyStructure(crunchyroll, "netflix");
+    check(roundTrip.season === 10 && roundTrip.episode === 5, `catalog: round-trip should restore S10E5 (got S${roundTrip.season}E${roundTrip.episode})`);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 }
 
 const failures = [];
@@ -517,6 +613,8 @@ const server = createServer();
 const base = await listen(server);
 console.log(`Verification server: ${base}`);
 staticChecks();
+assetChecks();
+await catalogScraperChecks();
 
 const browser = await chromium.launch({ headless: true });
 try {

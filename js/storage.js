@@ -100,6 +100,13 @@ function normalizeSeasons(value) {
   return list;
 }
 
+const CATALOG_STRUCTURES = ["official", "netflix", "crunchyroll", "continuous", "custom"];
+
+function normalizeCatalogStructure(value) {
+  const key = String(value || "").toLowerCase();
+  return CATALOG_STRUCTURES.includes(key) ? key : "official";
+}
+
 function normalizeType(value) {
   const key = String(value || "").toLowerCase();
   if (key === "movie" || key === "film" || key === "pelicula" || key === "pelÃ­cula") return "movie";
@@ -177,6 +184,9 @@ export function normalizeTitle(raw, options = {}) {
   const source = raw && typeof raw === "object" ? raw : {};
   const type = normalizeType(source.type);
   const seasons = normalizeSeasons(source.seasons ?? source.seasonCounts ?? source.episodesPerSeason);
+  const baseSeasons = normalizeSeasons(source.baseSeasons ?? source.officialSeasons ?? source.baseEpisodeCounts);
+  const catalogCustomSeasons = normalizeSeasons(source.catalogCustomSeasons ?? source.customSeasons);
+  const catalogStructure = normalizeCatalogStructure(source.catalogStructure ?? source.structure);
 
   const rawSeason = source.season ?? source.currentSeason ?? 1;
   const season = Math.max(1, Math.round(Number(rawSeason) || 1));
@@ -202,6 +212,9 @@ export function normalizeTitle(raw, options = {}) {
     episode,
     minute,
     seasons,
+    baseSeasons: baseSeasons.length ? baseSeasons : seasons,
+    catalogStructure,
+    catalogCustomSeasons,
     totalEpisodes: Math.max(
       0,
       Math.round(

@@ -137,6 +137,36 @@ function roundedRect(canvas, x, y, w, h, radius, color, alpha = 255) {
   }
 }
 
+function roundedRectGradient(canvas, x, y, w, h, radius, from, to, alpha = 255) {
+  const s = canvas.scale;
+  const [r1, g1, b1] = hexToRgb(from);
+  const [r2, g2, b2] = hexToRgb(to);
+  const x0 = Math.floor(x * s);
+  const y0 = Math.floor(y * s);
+  const x1 = Math.ceil((x + w) * s);
+  const y1 = Math.ceil((y + h) * s);
+  const rad = radius * s;
+  for (let py = y0; py < y1; py++) {
+    for (let px = x0; px < x1; px++) {
+      const cx = Math.max(x0 + rad, Math.min(px, x1 - rad));
+      const cy = Math.max(y0 + rad, Math.min(py, y1 - rad));
+      const dx = px - cx;
+      const dy = py - cy;
+      if (dx * dx + dy * dy > rad * rad) continue;
+      const t = Math.min(1, Math.max(0, ((px - x0) / (x1 - x0)) * 0.35 + ((py - y0) / (y1 - y0)) * 0.65));
+      canvas.set(px, py, Math.round(r1 + (r2 - r1) * t), Math.round(g1 + (g2 - g1) * t), Math.round(b1 + (b2 - b1) * t), alpha);
+    }
+  }
+}
+
+function solidBackground(canvas, size, color) {
+  const [r, g, b] = hexToRgb(color);
+  const { w, h, set } = canvas;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) set(x, y, r, g, b, 255);
+  }
+}
+
 function polygon(canvas, points, color, alpha = 255, clip = null) {
   const s = canvas.scale;
   const [r, g, b] = hexToRgb(color);
@@ -201,30 +231,96 @@ function downsample(canvas, size) {
 function buildIcon(size) {
   const scale = size >= 512 ? 3 : 5;
   const canvas = makeCanvas(size, scale);
-  paintBackground(canvas, size);
+  solidBackground(canvas, size, "#090B10");
 
-  // Outer accent frame + inner obsidian panel.
-  roundedRect(canvas, 20, 20, size - 40, size - 40, size * 0.2, "#e11d48");
-  roundedRect(canvas, 27, 27, size - 54, size - 54, size * 0.18, "#0c1018");
+  // Centered clapperboard emblem, ~58% of the canvas with a generous safe margin.
+  const S = size;
+  const bar = { x: S * 0.2, y: S * 0.215, w: S * 0.6, h: S * 0.115, r: S * 0.028 };
+  const body = { x: S * 0.2, y: S * 0.315, w: S * 0.6, h: S * 0.45, r: S * 0.075 };
 
-  // Clapperboard top bar.
-  roundedRect(canvas, 104, 116, 304, 76, 16, "#f43f5e");
-  // Slanted clapper stripes clipped to the top bar.
-  const stripeClip = [104, 116, 304, 76];
-  for (let x = 92; x < 430; x += 58) {
-    polygon(canvas, [[x, 116], [x + 26, 116], [x - 10, 192], [x - 36, 192]], "#0c1018", 255, stripeClip);
+  // Clapper top bar with dark diagonal stripes.
+  roundedRectGradient(canvas, bar.x, bar.y, bar.w, bar.h, bar.r, "#F43F5E", "#E11D48");
+  const stripeClip = [bar.x, bar.y, bar.w, bar.h];
+  for (let x = bar.x - bar.h; x < bar.x + bar.w + bar.h; x += S * 0.085) {
+    polygon(
+      canvas,
+      [
+        [x, bar.y],
+        [x + S * 0.038, bar.y],
+        [x + S * 0.038 - bar.h, bar.y + bar.h],
+        [x - bar.h, bar.y + bar.h],
+      ],
+      "#0b0e14",
+      235,
+      stripeClip,
+    );
   }
-  // Clapperboard body.
-  roundedRect(canvas, 122, 196, 268, 214, 18, "#e11d48");
-  roundedRect(canvas, 130, 204, 252, 198, 14, "#101622");
-  // Play triangle.
-  polygon(canvas, [[232, 236], [232, 370], [344, 303]], "#f8fafc");
-  polygon(canvas, [[246, 258], [246, 348], [316, 303]], "#f43f5e");
-  // Film perforations along the clapper body's bottom edge.
-  for (let x = 146; x < 360; x += 34) {
-    roundedRect(canvas, x, 372, 16, 12, 3, "#f43f5e", 210);
+
+  // Main frame, dark inset panel and subtle top highlight.
+  roundedRectGradient(canvas, body.x, body.y, body.w, body.h, body.r, "#F43F5E", "#BE123C");
+  roundedRect(
+    canvas,
+    body.x + S * 0.035,
+    body.y + S * 0.035,
+    body.w - S * 0.07,
+    body.h - S * 0.07,
+    body.r * 0.68,
+    "#0C1018",
+  );
+  roundedRect(
+    canvas,
+    body.x + S * 0.035,
+    body.y + S * 0.012,
+    body.w - S * 0.07,
+    S * 0.014,
+    S * 0.007,
+    "#FFFFFF",
+    54,
+  );
+
+  // Sharp center play triangle.
+  polygon(
+    canvas,
+    [
+      [S * 0.415, S * 0.4],
+      [S * 0.415, S * 0.66],
+      [S * 0.635, S * 0.53],
+    ],
+    "#F8FAFC",
+  );
+
+  // Film perforations along the bottom edge of the frame.
+  for (let x = body.x + S * 0.06; x < body.x + body.w - S * 0.06; x += S * 0.07) {
+    roundedRect(canvas, x, body.y + body.h - S * 0.045, S * 0.032, S * 0.022, S * 0.008, "#0C1018", 220);
   }
   return encodePNG(size, size, downsample(canvas, size));
+}
+
+/* ------------------------------------------------------------------ */
+/* ICO encoder (PNG-compressed entries)                                */
+/* ------------------------------------------------------------------ */
+function buildICO(entries) {
+  const count = entries.length;
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(count, 4);
+  let offset = 6 + 16 * count;
+  const directory = [];
+  for (const { size, data } of entries) {
+    const entry = Buffer.alloc(16);
+    entry[0] = size >= 256 ? 0 : size;
+    entry[1] = size >= 256 ? 0 : size;
+    entry[2] = 0;
+    entry[3] = 0;
+    entry.writeUInt16LE(1, 4);
+    entry.writeUInt16LE(32, 6);
+    entry.writeUInt32LE(data.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += data.length;
+    directory.push(entry);
+  }
+  return Buffer.concat([header, ...directory, ...entries.map((entry) => entry.data)]);
 }
 
 for (const [name, size] of [
@@ -235,24 +331,50 @@ for (const [name, size] of [
   writeFileSync(join(ROOT, name), buildIcon(size));
 }
 
+writeFileSync(
+  join(ROOT, "favicon.ico"),
+  buildICO([
+    { size: 16, data: buildIcon(16) },
+    { size: 32, data: buildIcon(32) },
+    { size: 48, data: buildIcon(48) },
+  ]),
+);
+
 /* ------------------------------------------------------------------ */
 /* Favicon SVG                                                         */
 /* ------------------------------------------------------------------ */
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WatchLog">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#151b2a"/>
-      <stop offset="1" stop-color="#07090d"/>
+    <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F43F5E"/>
+      <stop offset="1" stop-color="#E11D48"/>
     </linearGradient>
+    <linearGradient id="rubyDeep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F43F5E"/>
+      <stop offset="1" stop-color="#BE123C"/>
+    </linearGradient>
+    <clipPath id="barClip">
+      <rect x="12.8" y="13.76" width="38.4" height="7.36" rx="1.8"/>
+    </clipPath>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#e11d48" stroke-width="2"/>
-  <path d="M13 14h38v10H13z" fill="#f43f5e"/>
-  <path d="M18 14l-4 10M30 14l-4 10M42 14l-4 10" stroke="#0c1018" stroke-width="4"/>
-  <rect x="14" y="26" width="36" height="26" rx="5" fill="#e11d48"/>
-  <rect x="17" y="29" width="30" height="20" rx="3" fill="#101622"/>
-  <path d="M28 34l9 5-9 5z" fill="#f8fafc"/>
-  <path d="M30 37.5l4 2.2-4 2.2z" fill="#f43f5e"/>
+  <rect width="64" height="64" rx="14" fill="#090B10"/>
+  <rect x="12.8" y="13.76" width="38.4" height="7.36" rx="1.8" fill="url(#ruby)"/>
+  <g clip-path="url(#barClip)" stroke="#0b0e14" stroke-width="2.7">
+    <path d="M17 13.76l-2.7 7.36M22.4 13.76l-2.7 7.36M27.8 13.76l-2.7 7.36M33.2 13.76l-2.7 7.36M38.6 13.76l-2.7 7.36M44 13.76l-2.7 7.36M49.4 13.76l-2.7 7.36"/>
+  </g>
+  <rect x="12.8" y="20.16" width="38.4" height="28.8" rx="4.8" fill="url(#rubyDeep)"/>
+  <rect x="15.04" y="22.4" width="33.92" height="24.32" rx="3.3" fill="#0C1018"/>
+  <rect x="15.04" y="20.93" width="33.92" height="0.9" rx="0.45" fill="#ffffff" opacity="0.21"/>
+  <path d="M26.56 25.6v16.64L40.64 33.92z" fill="#F8FAFC"/>
+  <g fill="#0C1018" opacity="0.86">
+    <rect x="16.64" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="21.12" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="25.6" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="30.08" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="34.56" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="39.04" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+    <rect x="43.52" y="44.48" width="2.05" height="1.41" rx="0.5"/>
+  </g>
 </svg>
 `;
 writeFileSync(join(ROOT, "favicon.svg"), favicon);
