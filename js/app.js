@@ -1633,6 +1633,11 @@ function updateTypeVisibility(form) {
   if (runtimeHint && runtimeHint.classList.contains("field-hint")) runtimeHint.hidden = !movie;
   const seasonsField = form.elements.seasons?.closest(".field");
   if (seasonsField) seasonsField.hidden = movie;
+  // Total episodes and minutes per episode make no sense for a movie.
+  ["totalEpisodes", "episodeRuntime"].forEach((name) => {
+    const field = form.elements[name]?.closest(".field");
+    if (field) field.hidden = movie;
+  });
 }
 
 function bindTitleFormEvents(form) {
@@ -1883,7 +1888,7 @@ function serializeForm(form) {
     catalogStructure: isMovie ? "official" : normalizeStructureId(form.elements.catalogStructure.value),
     catalogCustomSeasons: isMovie ? [] : parseSeasons(form.elements.catalogCustomSeasons.value, ""),
     totalEpisodes: total,
-    episodeRuntime: form.elements.episodeRuntime.value,
+    episodeRuntime: isMovie ? 0 : form.elements.episodeRuntime.value,
     runtime: form.elements.runtime.value,
     rating,
     overview: form.elements.overview.value,
@@ -2027,7 +2032,7 @@ async function useSearchResult(index) {
   if (button) button.disabled = true;
   let payload = result;
   try {
-    payload = await enrichResult(result, getI18n().lang);
+    payload = await enrichResult(result, getI18n().lang, getI18n().region);
   } catch {
     payload = result;
   }
@@ -2271,7 +2276,7 @@ function settingsBody() {
         <div class="about-list">
           <span>${esc(t("settings.aboutText"))}</span>
           <span><strong>${esc(t("settings.version"))}:</strong> 1.5</span>
-          <span><strong>${esc(t("settings.sources"))}:</strong> TVMaze · Jikan · iTunes · ${esc(t("source.manual"))}</span>
+          <span><strong>${esc(t("settings.sources"))}:</strong> TVMaze · Jikan · Cinemeta · ${esc(t("source.manual"))}</span>
           <span><strong>${esc(t("settings.license"))}:</strong> PolyForm Noncommercial 1.0.0</span>
         </div>
         <div class="about-links">

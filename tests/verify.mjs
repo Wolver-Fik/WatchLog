@@ -92,10 +92,10 @@ function staticChecks() {
 
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  check(pkg.version === "1.5.10", "package: version is not 1.5.10");
+  check(pkg.version === "1.5.13", "package: version is not 1.5.13");
   check(manifest.name === "WatchLog", "manifest: name is not WatchLog");
   check(manifest.short_name === "WatchLog", "manifest: short_name is not WatchLog");
-  check(manifest.version === "1.5.10", "manifest: version is not 1.5.10");
+  check(manifest.version === "1.5.13", "manifest: version is not 1.5.13");
   check(manifest.display === "standalone", "manifest: display is not standalone");
   for (const icon of manifest.icons || []) {
     check(!/^(https?:|\/)/.test(icon.src), `manifest: non-relative icon path ${icon.src}`);
@@ -104,7 +104,7 @@ function staticChecks() {
   }
 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  check(/watchlog-v1\.5\.10/.test(sw), "service worker: cache name watchlog-v1.5.10 is missing");
+  check(/watchlog-v1\.5\.13/.test(sw), "service worker: cache name watchlog-v1.5.13 is missing");
   check(/skipWaiting\(\)/.test(sw), "service worker: skipWaiting() is missing");
   check(/clients\.claim\(\)/.test(sw), "service worker: clients.claim() is missing");
   check(!/https?:\/\//.test(sw), "service worker: external URLs are not allowed");
@@ -470,7 +470,7 @@ async function runViewport(browser, base, name, viewport) {
   page.on("requestfailed", (request) => {
     const failure = request.failure();
     const url = request.url();
-    if (/tvmaze|jikan|itunes/.test(url)) return;
+    if (/tvmaze|jikan|cinemeta|itunes/.test(url)) return;
     if (failure?.errorText === "net::ERR_INTERNET_DISCONNECTED" || failure?.errorText === "net::ERR_FAILED") return;
     errors.push(`requestfailed: ${url} (${failure?.errorText || "unknown"})`);
   });

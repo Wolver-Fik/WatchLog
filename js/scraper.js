@@ -1,19 +1,18 @@
 ﻿/**
  * WatchLog scraper â€” public, key-free metadata sources.
- * TVMaze (series/anime detection), Jikan (anime), iTunes (movies). Manual entry always wins.
+ * TVMaze (series/anime detection), Jikan (anime), Cinemeta (movies, IMDb ids). Manual entry always wins.
  */
 
 import { knownProfile, normalizeTitleKey, seasonTotal, sanitizeSeasons } from "./catalog.js";
 
 const TVMAZE = "https://api.tvmaze.com";
 const JIKAN = "https://api.jikan.moe/v4";
-const ITUNES = "https://itunes.apple.com/search";
+const CINEMETA = "https://v3-cinemeta.strem.io";
 const ALLORIGINS = "https://api.allorigins.win/get?url=";
 const ANIME_FILLER_LIST = "https://www.animefillerlist.com/shows";
 const JIKAN_PAGE_DELAY = 350;
 
 const cache = new Map();
-let jsonpCounter = 0;
 
 export function isOnline() {
   try {
@@ -45,38 +44,6 @@ async function fetchJSON(url, { signal, timeoutMs = 2800 } = {}) {
     timeout.done();
   }
 }
-
-function itunesJSONP(url) {
-  return new Promise((resolve, reject) => {
-    if (typeof document === "undefined") {
-      reject(new Error("JSONP unavailable"));
-      return;
-    }
-    const callback = `__watchlogJsonp${Date.now()}_${(jsonpCounter += 1)}`;
-    const script = document.createElement("script");
-    const timer = setTimeout(() => cleanup(new Error("JSONP timeout")), 2600);
-
-    function cleanup(error) {
-      clearTimeout(timer);
-      try {
-        delete window[callback];
-      } catch {
-        window[callback] = undefined;
-      }
-      script.remove();
-      if (error) reject(error);
-    }
-
-    window[callback] = (payload) => {
-      cleanup();
-      resolve(payload);
-    };
-    script.onerror = () => cleanup(new Error("JSONP failed"));
-    script.src = `${url}&callback=${callback}`;
-    document.head.appendChild(script);
-  });
-}
-
 
 async function translateText(text, targetLang) {
   const value = String(text || "").trim();
@@ -568,88 +535,160 @@ async function searchJikan(query, signal) {
   });
 }
 
-function normalizeItunesTrack(track) {
-  const runtime = Math.round((Number(track.trackTimeMillis) || 0) / 60000);
-  const poster = String(track.artworkUrl100 || "")
-    .replace(/\/\d+x\d+bb\./, "/600x900bb.")
-    .replace(/\/\d+x\d+bb-/, "/600x900bb-");
+const WIKIDATA = "https://www.wikidata.org/w/api.php";
+const WIKI_PLOT_HEADINGS = {
+  en: ["plot", "synopsis", "premise", "summary", "story"],
+  es: ["argumento", "sinopsis", "trama", "resumen", "historia"],
+  pt: ["enredo", "sinopse", "trama", "argumento", "resumo", "enredo e personagens"],
+  fr: ["synopsis", "résumé", "intrigue", "histoire", "scénario"],
+  de: ["handlung", "inhalt", "synopsis", "inhaltsangabe"],
+  it: ["trama", "sinossi", "plot"],
+  ja: ["あらすじ", "ストーリー", "概要", "内容"],
+  ko: ["줄거리", "개요", "내용", "시놉시스"],
+};
+
+function trimToSentence(text, max) {
+  const value = String(text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("\u3002"));
+  if (end > max * 0.5) return cut.slice(0, end + 1).trim();
+  return `${cut.replace(/\s+\S*$/, "").trim()}\u2026`;
+}
+
+// Prefer the plot section of the Wikipedia article; fall back to its intro.
+function pickWikiSynopsis(extract, lang) {
+  const text = String(extract || "").replace(/\r/g, "");
+  if (!text.trim()) return "";
+  const parts = text.split(/^\s*={2,}\s*(.+?)\s*={2,}\s*$/m);
+  const wanted = WIKI_PLOT_HEADINGS[lang] || WIKI_PLOT_HEADINGS.en;
+  for (let i = 1; i < parts.length; i += 2) {
+    if (!wanted.includes(parts[i].trim().toLowerCase())) continue;
+    const body = (parts[i + 1] || "").trim();
+    if (body.length >= 120) return trimToSentence(body, 1100);
+  }
+  return trimToSentence(parts[0], 900);
+}
+
+const LATAM_COUNTRIES = { MX: "México", AR: "Argentina", CL: "Chile", CO: "Colombia", PE: "Perú", UY: "Uruguay", VE: "Venezuela" };
+
+// Spanish Wikipedia usually names regional titles in the first parenthesis, e.g.
+// "X (titulada Como Dios en España y Todopoderoso en Hispanoamérica) es una película…".
+function regionalSpanishTitle(intro, region) {
+  const code = String(region || "").toUpperCase();
+  const head = String(intro || "").slice(0, 600).split(/\s(?:es|fue|son)\s(?:una|un|la|el)\s/)[0].slice(0, 320);
+  const re = /(?:titulad[ao]|conocid[ao] como|llamad[ao]|estrenad[ao] como|distribuid[ao] como|lanzad[ao] como)?\s*[«"“]?([A-ZÁÉÍÓÚÑ¡¿0-9][^(),«»"“”;\n]{1,70}?)[»"”]?\s+en\s+(Hispanoamérica|Latinoamérica|América Latina|España|México|Argentina|Chile|Colombia|Perú|Venezuela|Uruguay)/g;
+  let best = { score: 0, title: "" };
+  let match;
+  while ((match = re.exec(head))) {
+    const title = match[1].trim();
+    const where = match[2];
+    let score = 0;
+    if (code === "ES") score = where === "España" ? 3 : 0;
+    else if (where === LATAM_COUNTRIES[code]) score = 3;
+    else if (/Hispanoamérica|Latinoamérica|América Latina/.test(where)) score = 2;
+    else if (where !== "España") score = 1;
+    if (title.length >= 2 && score > best.score) best = { score, title };
+  }
+  return best.title;
+}
+
+function stripDisambiguation(title) {
+  return String(title || "").replace(/\s*\([^)]*(?:pel[ií]cula|film|filme|movie|映画|영화|\d{4})[^)]*\)\s*$/i, "").trim();
+}
+
+/**
+ * Localized movie title + a fuller synopsis in the app language, found through
+ * the IMDb id (Wikidata P345) and the matching Wikipedia article. Key-free.
+ * Title priority: regional title named in the article (Spanish) > Wikidata label
+ * > article title. Always best-effort: failures return null and the caller keeps
+ * the Cinemeta data.
+ */
+async function localizedMovieInfo(imdbId, lang, region, signal) {
+  if (!/^tt\d+$/.test(String(imdbId || ""))) return null;
+  const search = await fetchJSON(
+    `${WIKIDATA}?action=query&list=search&srsearch=${encodeURIComponent(`haswbstatement:P345=${imdbId}`)}&srlimit=1&format=json&origin=*`,
+    { signal, timeoutMs: 6000 },
+  );
+  const qid = search?.query?.search?.[0]?.title;
+  if (!/^Q\d+$/.test(String(qid || ""))) return null;
+  const site = `${lang}wiki`;
+  const data = await fetchJSON(
+    `${WIKIDATA}?action=wbgetentities&ids=${qid}&props=${encodeURIComponent("labels|sitelinks")}&languages=${lang}&sitefilter=${site}&format=json&origin=*`,
+    { signal, timeoutMs: 6000 },
+  );
+  const entity = data?.entities?.[qid];
+  const label = String(entity?.labels?.[lang]?.value || "").trim();
+  const pageTitle = entity?.sitelinks?.[site]?.title || "";
+  let title = lang === "en" ? "" : label || stripDisambiguation(pageTitle);
+  let overview = "";
+  if (pageTitle) {
+    try {
+      const wiki = await fetchJSON(
+        `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(pageTitle)}&format=json&formatversion=2&origin=*`,
+        { signal, timeoutMs: 8000 },
+      );
+      const extract = wiki?.query?.pages?.[0]?.extract;
+      overview = pickWikiSynopsis(extract, lang);
+      if (lang === "es") {
+        const intro = String(extract || "").split(/^\s*={2,}/m)[0];
+        title = regionalSpanishTitle(intro, region) || title;
+      }
+    } catch {
+      overview = "";
+    }
+  }
+  return title || overview ? { title, overview } : null;
+}
+
+function cinemetaRuntime(value) {
+  // Cinemeta reports runtime as "169 min" or "2h 49min".
+  return parseDuration(value);
+}
+
+function normalizeCinemetaMeta(meta) {
+  const imdb = String(meta?.imdb_id || meta?.id || "");
+  const rawPoster = String(meta?.poster || "") || (imdb ? `https://images.metahub.space/poster/medium/${imdb}/img` : "");
   const genres = dedupeStrings([
-    ...(Array.isArray(track.genre) ? track.genre : []),
-    ...(track.primaryGenreName ? [track.primaryGenreName] : []),
-  ]).filter((genre) => genre.toLowerCase() !== "movies");
+    ...(Array.isArray(meta?.genres) ? meta.genres : []),
+    ...(Array.isArray(meta?.genre) ? meta.genre : []),
+  ]);
   return {
-    id: `itunes-${track.trackId}`,
-    sourceId: String(track.trackId || ""),
-    source: "itunes",
-    title: track.trackName || track.collectionName || "",
+    id: `cinemeta-${imdb}`,
+    sourceId: imdb,
+    source: "cinemeta",
+    title: meta?.name || "",
     type: "movie",
-    year: parseYear(track.releaseDate),
-    overview: stripHtml(track.longDescription || track.shortDescription),
-    poster,
+    year: parseYear(meta?.year || meta?.releaseInfo),
+    overview: stripHtml(meta?.description),
+    poster: rawPoster.replace("/poster/small/", "/poster/medium/"),
     genres,
     totalEpisodes: 0,
     seasons: [],
     episodeRuntime: 0,
-    runtime,
-    rating: 0,
-    network: track.artistName || "",
-    url: track.trackViewUrl || "",
+    runtime: cinemetaRuntime(meta?.runtime),
+    rating: normalizeRating(meta?.imdbRating),
+    network: "",
+    url: imdb ? `https://www.imdb.com/title/${imdb}/` : "",
     status: "",
-    raw: track,
+    raw: meta,
   };
 }
 
-function normalizeItunesCountry(country, lang) {
-  const c = String(country || "").toUpperCase().replace(/[^A-Z]/g, "");
-  if (c.length === 2) return c;
-  const map = { en: "US", es: "ES", pt: "BR", fr: "FR", de: "DE", it: "IT", ja: "JP", ko: "KR" };
-  return map[String(lang || "en").toLowerCase().slice(0, 2)] || "US";
-}
-
-async function searchItunes(query, signal, options = {}) {
-  const lang = String(options.lang || "en").toLowerCase().slice(0, 2);
-  const country = normalizeItunesCountry(options.country, lang);
-  const langParam = lang === "en" ? "en_us" : `${lang}_${lang}`;
-
-  async function requestStorefront(storefront) {
-    const url = `${ITUNES}?term=${encodeURIComponent(query)}&media=movie&entity=movie&limit=25&country=${encodeURIComponent(storefront)}&lang=${encodeURIComponent(langParam)}`;
-    try {
-      return await fetchJSON(url, { signal, timeoutMs: 5000 });
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      return itunesJSONP(url);
-    }
-  }
-
-  const normalizeResults = (data) => (Array.isArray(data?.results) ? data.results : [])
-    .filter((track) => track && (track.trackName || track.collectionName))
-    .map(normalizeItunesTrack);
-
+async function searchCinemeta(query, signal) {
+  const url = `${CINEMETA}/catalog/movie/top/search=${encodeURIComponent(query)}.json`;
   let data;
-  let results = [];
-  let primaryError = null;
   try {
-    data = await requestStorefront(country);
-    results = normalizeResults(data);
+    data = await fetchJSON(url, { signal, timeoutMs: 7000 });
   } catch (error) {
     if (signal?.aborted) throw error;
-    primaryError = error;
+    data = await fetchJSON(url, { signal, timeoutMs: 9000 });
   }
-
-  // Some titles are not listed in every regional iTunes storefront. Retry the
-  // broad US catalog when the selected storefront returns no usable movies.
-  if (!results.length && country !== "US") {
-    try {
-      data = await requestStorefront("US");
-      results = normalizeResults(data);
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      if (!primaryError) primaryError = error;
-    }
-  }
-
-  if (!results.length && primaryError) throw primaryError;
-  return results.slice(0, 25);
+  const metas = Array.isArray(data?.metas) ? data.metas : [];
+  return metas
+    .filter((meta) => meta && meta.name && /^tt\d+/.test(String(meta.imdb_id || meta.id || "")))
+    .slice(0, 15)
+    .map(normalizeCinemetaMeta);
 }
 
 function rank(results, query) {
@@ -708,7 +747,7 @@ export async function searchTitles(query, options = {}) {
   const errors = [];
   if (type === "all" || type === "series") jobs.push(searchTVMaze(term, options.signal));
   if (type === "all" || type === "anime") jobs.push(searchJikan(term, options.signal));
-  if (type === "all" || type === "movie") jobs.push(searchItunes(term, options.signal, { lang, country }));
+  if (type === "all" || type === "movie") jobs.push(searchCinemeta(term, options.signal));
 
   const settled = await Promise.allSettled(jobs);
   const results = [];
@@ -727,7 +766,7 @@ export async function searchTitles(query, options = {}) {
   // In an "all" search, reserve visibility for each available source so a
   // batch of series/anime matches cannot push every movie out of the list.
   if (type === "all") {
-    const sourceLeaders = ["tvmaze", "jikan", "itunes"]
+    const sourceLeaders = ["tvmaze", "jikan", "cinemeta"]
       .map((source) => ordered.find((entry) => entry.source === source))
       .filter(Boolean);
     const leaders = new Set(sourceLeaders);
@@ -815,7 +854,7 @@ function applyCatalogProfile(payload) {
 /**
  * Enrich a selected result with source-specific details.
  */
-export async function enrichResult(result, lang = "en") {
+export async function enrichResult(result, lang = "en", region = "") {
   if (!result) return result;
   const targetLang = String(lang || "en").toLowerCase().slice(0, 2);
   try {
@@ -898,15 +937,38 @@ export async function enrichResult(result, lang = "en") {
       return applyCatalogProfile(enriched);
     }
 
-    if (result.source === "itunes") {
+    if (result.source === "cinemeta") {
+      let full = {};
+      if (result.sourceId) {
+        try {
+          const data = await fetchJSON(`${CINEMETA}/meta/movie/${encodeURIComponent(result.sourceId)}.json`, { timeoutMs: 7000 });
+          full = normalizeCinemetaMeta({ ...(data?.meta || {}), imdb_id: result.sourceId });
+        } catch {
+          full = {};
+        }
+      }
+      const cinemetaOverview = full.overview || result.overview || "";
+      let localized = null;
+      try {
+        localized = await localizedMovieInfo(result.sourceId, targetLang, region);
+      } catch (error) {
+        console.debug("[WatchLog] title/synopsis localization failed:", error?.message || error);
+        localized = null;
+      }
+      const wikiOverview = localized?.overview && localized.overview.length >= 80 ? localized.overview : "";
       return {
         ...result,
         type: "movie",
-        genres: dedupeStrings((result.genres || []).filter((genre) => String(genre).toLowerCase() !== "movies")),
+        title: localized?.title || full.title || result.title,
+        originalTitle: full.title || result.title,
+        year: full.year || result.year,
+        poster: full.poster || result.poster,
+        genres: full.genres?.length ? full.genres : result.genres || [],
         totalEpisodes: 0,
         seasons: [],
-        runtime: Math.max(0, Number(result.runtime) || 0),
-        overview: await localizedOverview(result.overview || "", targetLang),
+        runtime: Math.max(0, Number(full.runtime) || Number(result.runtime) || 0),
+        rating: full.rating || result.rating || 0,
+        overview: wikiOverview || (await localizedOverview(cinemetaOverview, targetLang)),
       };
     }
   } catch {
@@ -918,6 +980,7 @@ export async function enrichResult(result, lang = "en") {
 export function sourceLabel(source) {
   if (source === "tvmaze") return "TVMaze";
   if (source === "jikan") return "Jikan";
+  if (source === "cinemeta") return "Cinemeta";
   if (source === "itunes") return "iTunes";
   return "Manual";
 }
