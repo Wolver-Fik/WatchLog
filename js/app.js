@@ -740,7 +740,7 @@ function posterMarkup(title) {
     <div class="poster-fallback"><b>${initial}</b><span>${esc(name)}</span></div>
     ${title.poster ? `<img data-poster${fallback} src="${esc(title.poster)}" alt="${esc(t("a11y.poster", { title: name }))}" loading="lazy" decoding="async">` : ""}
     <span class="status-badge status-${title.status} poster-status">${esc(statusLabel(title.status))}</span>
-    ${title.filler && title.filler.length ? `<span class="poster-filler">${esc(t("filler.badge"))}</span>` : ""}
+    ${title.type !== "movie" && title.status === "watching" && title.filler && title.filler.length && isFillerEpisode(title, currentGlobalEpisode(title)) ? `<span class="poster-filler">${esc(t("filler.badge"))}</span>` : ""}
   </div>`;
 }
 

@@ -2,7 +2,7 @@
  * WatchLog service worker — Cache-First, offline-first, no CDNs.
  * All paths are relative so the app works from any subdirectory.
  */
-const CACHE_NAME = "watchlog-v1.5.6";
+const CACHE_NAME = "watchlog-v1.5.7";
 
 const PRECACHE = [
   "./",
@@ -16,13 +16,13 @@ const PRECACHE = [
   "./js/scraper.js",
   "./js/demo.js",
   "./favicon.svg",
-  "./favicon.svg?v=1.5.6",
+  "./favicon.svg?v=1.5.7",
   "./favicon.ico",
-  "./favicon.ico?v=1.5.6",
+  "./favicon.ico?v=1.5.7",
   "./icons/icon-192.png",
-  "./icons/icon-192.png?v=1.5.6",
+  "./icons/icon-192.png?v=1.5.7",
   "./icons/icon-512.png",
-  "./icons/icon-512.png?v=1.5.6",
+  "./icons/icon-512.png?v=1.5.7",
   "./icons/apple-touch-icon.png",
   "./assets/badge-license.svg",
   "./assets/badge-pages.svg",
