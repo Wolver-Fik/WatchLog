@@ -1,4 +1,3 @@
-import { fetchAnimeFillerRanges, parseFillerRanges } from "./scraper.js";
 /**
  * WatchLog v1.5 — offline-first cinematic tracker.
  * Everything below runs locally; network is only used for optional metadata search.
