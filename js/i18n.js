@@ -2848,6 +2848,9 @@ for (const [code, values] of Object.entries(VALUES)) {
   KEYS.forEach((key, index) => {
     DICT[code][key] = values[index] ?? EXTRA_VALUES[code]?.[key] ?? EXTRA_VALUES.en?.[key] ?? DICT.en?.[key] ?? key;
   });
+  for (const [extraKey, extraVal] of Object.entries(EXTRA_VALUES[code] || EXTRA_VALUES.en || {})) {
+    DICT[code][extraKey] = extraVal;
+  }
 }
 
 let current = {

@@ -450,7 +450,28 @@ const KNOWN_FILLER_RANGES = {
   "dragon ball z": "39-44, 108-117, 170-171, 174, 195-199, 274, 288",
 };
 
+function cleanFillerLookup(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+const KNOWN_FILLER_CATALOG = {
+  "naruto": "26, 97, 101-106, 136-140, 143-219",
+  "naruto shippuden": "57-71, 91-112, 144-151, 170-171, 176-196, 223-242, 257-260, 271, 279-281, 284-295, 303-320, 347-361, 376-377, 388-390, 394-413, 416-417, 422-423, 427-450, 464-468, 480-483",
+  "bleach": "33, 50, 64-108, 128-137, 147-149, 168-189, 204-205, 213-214, 228-266, 287, 298-299, 303-305, 311-341, 355",
+  "one piece": "54-60, 98-99, 102, 131-143, 196-206, 220-225, 279-283, 291-292, 303, 317-319, 326-336, 382-384, 406-407, 426-429, 457-458, 492, 542, 575-578, 590, 626-628, 747-750, 780-782, 895-896, 907, 1029-1030",
+  "boruto naruto next generations": "16-17, 33, 40-41, 48-50, 67-69, 93-95, 112-119, 138-140, 152-156, 231-232, 256-260, 261-273",
+  "dragon ball z": "39-44, 108-117, 170-171, 174, 195-199, 274, 288",
+};
 export async function fetchAnimeFillerRanges(title, options = {}) {
+  const knownRanges = KNOWN_FILLER_CATALOG[cleanFillerLookup(title)];
+  if (knownRanges) {
+    const expanded = parseFillerRanges(knownRanges).flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, idx) => r.from + idx));
+    return resultFor(expanded, 'catalog', { malId: Number(options.malId) || 0, title: String(title || '').trim() });
+  }
   const label = String(title || "").trim();
   if (!label) return resultFor([], "none");
   let jikan = { numbers: [], malId: 0, titles: [label] };
