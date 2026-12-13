@@ -1329,6 +1329,68 @@ function field(label, control, extra = "") {
   return `<label class="field ${extra}"><span>${esc(label)}</span>${control}</label>`;
 }
 
+const PLATFORM_CHOICES = [
+  "Netflix",
+  "Crunchyroll",
+  "Max",
+  "Disney+",
+  "Prime Video",
+  "Apple TV+",
+  "Stremio / Local",
+];
+
+const PLATFORM_CUSTOM_VALUE = "__custom__";
+
+function platformValue(form) {
+  const select = form?.elements?.platform;
+  const value = select ? String(select.value || "").trim() : "";
+  if (value === PLATFORM_CUSTOM_VALUE) {
+    return String(form.elements.platformCustom?.value || "").trim();
+  }
+  return value;
+}
+
+function syncPlatformControl(form) {
+  const select = form?.elements?.platform;
+  const custom = form?.elements?.platformCustom;
+  if (!select || !custom) return;
+  const isCustom = select.value === PLATFORM_CUSTOM_VALUE;
+  custom.hidden = !isCustom;
+  if (!isCustom) custom.value = "";
+}
+
+function setPlatformControl(form, platform) {
+  const select = form?.elements?.platform;
+  if (!select) return;
+  const value = String(platform || "").trim();
+  if (!value) {
+    select.value = "";
+    syncPlatformControl(form);
+    return;
+  }
+  const known = Array.from(select.options).some((option) => option.value === value);
+  if (!known) select.add(new Option(value, value));
+  select.value = value;
+  syncPlatformControl(form);
+}
+
+function platformControl(current) {
+  const value = String(current || "").trim();
+  const known = PLATFORM_CHOICES.includes(value);
+  const options = [
+    `<option value="">${esc(t("card.noPlatform"))}</option>`,
+    ...PLATFORM_CHOICES.map(
+      (platform) => `<option value="${esc(platform)}"${platform === value ? " selected" : ""}>${esc(platform)}</option>`,
+    ),
+  ];
+  if (value && !known) {
+    options.push(`<option value="${esc(value)}" selected>${esc(value)}</option>`);
+  }
+  options.push(`<option value="${PLATFORM_CUSTOM_VALUE}">${esc(t("form.platformOther"))}</option>`);
+  return `<select name="platform" data-form-platform>${options.join("")}</select>
+    <input type="text" name="platformCustom" data-form-platform-custom value="" placeholder="${esc(t("form.platformCustom"))}" autocomplete="off" hidden>`;
+}
+
 function titleForm(title) {
   const isEdit = Boolean(title && title.id);
   const draft = title || {
@@ -1411,7 +1473,7 @@ function titleForm(title) {
         ${field(t("form.title"), `<input type="text" name="title" required value="${esc(draft.title)}" placeholder="${esc(t("form.titlePlaceholder"))}" autocomplete="off">`, "span-2")}
         ${field(t("form.type"), `<select name="type" data-form-type>${typeOptions}</select>`)}
         ${field(t("form.status"), `<select name="status">${statusOptions}</select>`)}
-        ${field(t("form.platform"), `<input type="text" name="platform" list="platformList" data-form-platform value="${esc(draft.platform)}" placeholder="${esc(t("form.platformPlaceholder"))}" autocomplete="off">`)}
+        ${field(t("form.platform"), platformControl(draft.platform))}
         ${field(t("form.year"), `<input type="number" name="year" min="0" max="2100" step="1" value="${year || ""}" inputmode="numeric">`)}
         <div class="span-2" data-group="episodic">
           ${field(t("form.catalogStructure"), `<select name="catalogStructureSelect" data-catalog-structure>${structureSelect}</select>`)}
@@ -1509,6 +1571,22 @@ function updateTypeVisibility(form) {
   if (seasonsField) seasonsField.hidden = movie;
 }
 
+function bindTitleFormEvents(form) {
+  if (!form) return;
+  const platformSelect = form.querySelector("[data-form-platform]");
+  platformSelect?.addEventListener("change", () => {
+    syncPlatformControl(form);
+    handlePlatformChange(form);
+  });
+  const platformCustom = form.querySelector("[data-form-platform-custom]");
+  platformCustom?.addEventListener("change", () => {
+    if (form.elements.platform.value === PLATFORM_CUSTOM_VALUE) handlePlatformChange(form);
+  });
+  const structureSelect = form.querySelector("[data-catalog-structure]");
+  structureSelect?.addEventListener("change", () => applyFormStructure(form, structureSelect.value));
+  syncPlatformControl(form);
+}
+
 function openTitleForm(title) {
   const isEdit = Boolean(title);
   openModal({
@@ -1520,6 +1598,7 @@ function openTitleForm(title) {
   renderDraftFiller();
   const form = $("form[data-form='title']");
   updateTypeVisibility(form);
+  bindTitleFormEvents(form);
 }
 
 function renderDraftFiller() {
@@ -1610,16 +1689,21 @@ function applyFormStructure(form, nextStructure) {
   const structure = normalizeStructureId(nextStructure);
   const base = parseSeasons(form.elements.baseSeasons.value, "");
   const current = formSeasonList(form);
+  const officialBase = baseSeasonsForTitle({
+    title: form.elements.title.value,
+    baseSeasons: base,
+    seasons: current,
+  });
   const titleLike = {
     title: form.elements.title.value,
-    baseSeasons: base.length ? base : current,
+    baseSeasons: officialBase.length ? officialBase : base.length ? base : current,
     catalogCustomSeasons: parseSeasons(form.elements.catalogCustomSeasons.value, ""),
     totalEpisodes: seasonTotal(base) || seasonTotal(current),
     seasons: current,
   };
   let target = [];
   if (structure === "continuous") {
-    const total = seasonTotal(base) || seasonTotal(current);
+    const total = seasonTotal(titleLike.baseSeasons) || seasonTotal(base) || seasonTotal(current);
     target = total > 0 ? [total] : current.slice();
   } else {
     target = seasonsForStructure(titleLike, structure);
@@ -1640,20 +1724,51 @@ function applyFormStructure(form, nextStructure) {
   form.elements.totalEpisodes.value = String(total);
   form.elements.season.value = String(position.season);
   form.elements.episode.value = String(position.episode);
+  if (titleLike.baseSeasons.length) form.elements.baseSeasons.value = titleLike.baseSeasons.join(", ");
   if (structure === "custom") form.elements.catalogCustomSeasons.value = target.join(", ");
   const select = form.querySelector("[data-catalog-structure]");
   if (select) select.value = structure;
   updateStructureHint(form, target);
 }
 
+/**
+ * Keep the platform, catalog edition, season layout and progress in sync.
+ * Known titles (and scraped titles with a saved base layout) switch to the
+ * platform's own structure while preserving the absolute episode.
+ */
+function handlePlatformChange(form) {
+  if (!form) return;
+  const current = formSeasonList(form);
+  const storedBase = parseSeasons(form.elements.baseSeasons.value, "");
+  const titleLike = {
+    title: form.elements.title.value,
+    baseSeasons: baseSeasonsForTitle({
+      title: form.elements.title.value,
+      baseSeasons: storedBase.length ? storedBase : current,
+      seasons: current,
+    }),
+    seasons: current,
+    totalEpisodes: seasonTotal(storedBase) || seasonTotal(current),
+  };
+  refreshStructureOptions(form, titleLike);
+  if (!knownProfile(titleLike)) {
+    updateStructureHint(form, current);
+    return;
+  }
+  applyFormStructure(form, defaultStructureForPlatform(platformValue(form), titleLike));
+}
+
 function syncStructureFromPayload(form, payload) {
+  if (payload.platform) setPlatformControl(form, payload.platform);
   const titleLike = {
     title: payload.title || form.elements.title.value,
     baseSeasons: baseSeasonsForTitle(payload),
     seasons: sanitizeSeasons(payload.seasons),
     totalEpisodes: payload.totalEpisodes,
   };
-  const structure = normalizeStructureId(payload.catalogStructure || defaultStructureForPlatform(payload.platform || form.elements.platform.value, titleLike));
+  const structure = normalizeStructureId(
+    payload.catalogStructure || defaultStructureForPlatform(payload.platform || platformValue(form), titleLike),
+  );
   form.elements.baseSeasons.value = (titleLike.baseSeasons.length ? titleLike.baseSeasons : titleLike.seasons).join(", ");
   form.elements.catalogStructure.value = structure;
   form.elements.catalogCustomSeasons.value = titleLike.seasons.join(", ");
@@ -1685,7 +1800,7 @@ function serializeForm(form) {
     title: form.elements.title.value,
     type,
     status,
-    platform: form.elements.platform.value,
+    platform: platformValue(form),
     genres: form.elements.genres.value,
     year: form.elements.year.value,
     season: isMovie ? 1 : form.elements.season.value,
@@ -1863,6 +1978,7 @@ async function useSearchResult(index) {
     form.elements.posterUrl.value = payload.poster.startsWith("data:") ? "" : payload.poster;
     updatePosterPreview(payload.poster, payload.title);
   }
+  if (payload.platform) setPlatformControl(form, payload.platform);
   if (payload.type !== "movie") syncStructureFromPayload(form, payload);
   form.elements.source.value = payload.source || "manual";
   updateTypeVisibility(form);
@@ -2672,24 +2788,6 @@ function bindEvents() {
             episodes: formatNumber(seasonTotal(seasons)),
           });
         }
-      }
-      return;
-    }
-    if (target.matches("[data-catalog-structure]")) {
-      const form = target.closest("form");
-      if (form) applyFormStructure(form, target.value);
-      return;
-    }
-    if (target.matches("[data-form-platform]")) {
-      const form = target.closest("form");
-      if (!form) return;
-      const titleLike = {
-        title: form.elements.title.value,
-        baseSeasons: parseSeasons(form.elements.baseSeasons.value, ""),
-      };
-      if (knownProfile(titleLike)) {
-        const next = defaultStructureForPlatform(target.value, titleLike);
-        if (next !== form.elements.catalogStructure.value) applyFormStructure(form, next);
       }
       return;
     }

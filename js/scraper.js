@@ -3,7 +3,7 @@
  * TVMaze (series/anime detection), Jikan (anime), iTunes (movies). Manual entry always wins.
  */
 
-import { knownProfile, seasonTotal, sanitizeSeasons } from "./catalog.js";
+import { knownProfile, normalizeTitleKey, seasonTotal, sanitizeSeasons } from "./catalog.js";
 
 const TVMAZE = "https://api.tvmaze.com";
 const JIKAN = "https://api.jikan.moe/v4";
@@ -140,7 +140,7 @@ function stripHtml(value) {
 }
 
 function titleKey(title, year) {
-  return `${String(title).toLowerCase().replace(/[^a-z0-9]+/g, "")}|${year || ""}`;
+  return `${normalizeTitleKey(title)}|${year || ""}`;
 }
 
 function dedupeStrings(values) {
@@ -276,7 +276,7 @@ async function searchItunes(query, signal, options = {}) {
 
 function rank(results, query) {
   const needle = query.trim().toLowerCase();
-  const normalizedTitle = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const normalizedTitle = (value) => normalizeTitleKey(value);
   return results
     .slice()
     .sort((a, b) => {
@@ -373,11 +373,7 @@ function tvmazeSeasonCounts(seasonsPayload, episodesPayload) {
 }
 
 function lookupKey(value) {
-  return String(value || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "");
+  return normalizeTitleKey(value);
 }
 
 /**

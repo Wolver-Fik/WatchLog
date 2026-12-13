@@ -8,14 +8,22 @@
 
 export const STRUCTURE_IDS = ["official", "netflix", "crunchyroll", "continuous", "custom"];
 
-/** 21 television seasons used by TV / Netflix for Naruto Shippuden (500 eps). */
+/**
+ * 21 television seasons used by TV / Netflix for Naruto Shippuden (500 eps).
+ * Season 20 closes at episode 459 and season 21 covers 460-500.
+ */
 export const NARUTO_NETFLIX_SEASONS = [
-  32, 21, 18, 17, 24, 31, 8, 24, 21, 26, 20, 33, 20, 25, 28, 13, 14, 18, 20, 66, 21,
+  32, 21, 18, 17, 24, 31, 8, 24, 21, 25, 21, 33, 20, 26, 28, 13, 11, 21, 20, 45, 41,
 ];
 
-/** 29 story sagas / parts used by Crunchyroll for Naruto Shippuden (500 eps). */
+/**
+ * 29 story sagas / parts used by Crunchyroll for Naruto Shippuden (500 eps).
+ * The final 41 episodes are split into shorter Crunchyroll-style parts so the
+ * layout always adds up to the complete 500-episode run.
+ */
 export const NARUTO_CRUNCHYROLL_SEASONS = [
-  32, 24, 15, 17, 24, 6, 6, 19, 8, 18, 6, 21, 25, 21, 14, 25, 8, 6, 15, 22, 13, 15, 12, 21, 20, 18, 19, 25, 25,
+  32, 21, 18, 17, 24, 31, 8, 24, 21, 25, 21, 33, 20, 26, 28, 13, 11, 21, 20, 28, 17,
+  6, 5, 5, 5, 5, 5, 5, 5,
 ];
 
 const KNOWN_PROFILES = [
@@ -64,12 +72,16 @@ export function structureLabelKey(value) {
   return STRUCTURE_KEYS[normalizeStructureId(value)] || STRUCTURE_KEYS.official;
 }
 
-export function structureKey(title) {
-  return String(title?.title ?? title ?? "")
+export function normalizeTitleKey(value) {
+  return String(value?.title ?? value ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "");
+}
+
+export function structureKey(title) {
+  return normalizeTitleKey(title);
 }
 
 export function knownProfile(title) {

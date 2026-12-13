@@ -91,9 +91,11 @@ function staticChecks() {
   );
 
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  check(pkg.version === "1.5.2", "package: version is not 1.5.2");
   check(manifest.name === "WatchLog", "manifest: name is not WatchLog");
   check(manifest.short_name === "WatchLog", "manifest: short_name is not WatchLog");
-  check(manifest.version === "1.5.1", "manifest: version is not 1.5.1");
+  check(manifest.version === "1.5.2", "manifest: version is not 1.5.2");
   check(manifest.display === "standalone", "manifest: display is not standalone");
   for (const icon of manifest.icons || []) {
     check(!/^(https?:|\/)/.test(icon.src), `manifest: non-relative icon path ${icon.src}`);
@@ -102,7 +104,7 @@ function staticChecks() {
   }
 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  check(/watchlog-v1\.5\.1/.test(sw), "service worker: cache name watchlog-v1.5.1 is missing");
+  check(/watchlog-v1\.5\.2/.test(sw), "service worker: cache name watchlog-v1.5.2 is missing");
   check(/skipWaiting\(\)/.test(sw), "service worker: skipWaiting() is missing");
   check(/clients\.claim\(\)/.test(sw), "service worker: clients.claim() is missing");
   check(!/https?:\/\//.test(sw), "service worker: external URLs are not allowed");
@@ -146,7 +148,14 @@ function assetChecks() {
 
 async function catalogScraperChecks() {
   const { enrichResult } = await import("../js/scraper.js");
-  const { absoluteEpisode, applyStructure, seasonTotal } = await import("../js/catalog.js");
+  const { absoluteEpisode, applyStructure, knownProfile, seasonTotal, structureKey } = await import("../js/catalog.js");
+  const shippudenVariants = ["Naruto: Shippūden", "Naruto Shippuden", "Naruto: Shippuden", "NARUTO SHIPPUDEN"];
+  for (const variant of shippudenVariants) {
+    check(
+      structureKey(variant) === "narutoshippuden" && knownProfile(variant)?.id === "naruto-shippuden",
+      `catalog: title variant "${variant}" was not recognized as Naruto Shippuden`,
+    );
+  }
   const originalFetch = globalThis.fetch;
   const calls = [];
   const json = (value) => ({ ok: true, json: async () => value });
@@ -211,6 +220,148 @@ async function catalogScraperChecks() {
     check(roundTrip.season === 10 && roundTrip.episode === 5, `catalog: round-trip should restore S10E5 (got S${roundTrip.season}E${roundTrip.episode})`);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+}
+
+async function catalogPlatformSwitchCheck(browser, base) {
+  const { absoluteEpisode, seasonTotal } = await import("../js/catalog.js");
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    locale: "en-US",
+    timezoneId: "UTC",
+    colorScheme: "dark",
+    deviceScaleFactor: 1,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+
+  const countsFromInput = async (locator) => {
+    const value = await locator.inputValue();
+    return String(value)
+      .split(/[,\s]+/)
+      .map((entry) => Number(entry))
+      .filter((entry) => Number.isFinite(entry) && entry > 0);
+  };
+
+  try {
+    await page.goto(base, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => document.querySelectorAll(".title-card").length >= 8, null, { timeout: 20000 });
+
+    await page.locator(".header-add").click();
+    await page.waitForSelector('form[data-form="title"]');
+    const form = page.locator('form[data-form="title"]');
+    await form.locator('[name="title"]').fill("Naruto: Shippūden");
+    await form.locator('[name="type"]').selectOption("anime");
+    await form.locator('[name="status"]').selectOption("watching");
+    await form.locator('[name="platform"]').selectOption("Netflix");
+
+    // Netflix / TV structure: 21 seasons totalling 500 episodes.
+    await form
+      .locator('[name="seasons"]')
+      .fill("32, 21, 18, 17, 24, 31, 8, 24, 21, 25, 21, 33, 20, 26, 28, 13, 11, 21, 20, 45, 41");
+    await form.locator('[name="season"]').fill("10");
+    await form.locator('[name="episode"]').fill("5");
+
+    const netflixCounts = await countsFromInput(form.locator('[name="seasons"]'));
+    check(netflixCounts.length === 21, `platform switch: expected 21 Netflix seasons (found ${netflixCounts.length})`);
+    check(seasonTotal(netflixCounts) === 500, `platform switch: Netflix seasons do not sum to 500 (${seasonTotal(netflixCounts)})`);
+    const beforeGlobal = absoluteEpisode(netflixCounts, 10, 5);
+    check(beforeGlobal === 201, `platform switch: expected absolute episode 201 before switching (found ${beforeGlobal})`);
+
+    // Changing PLATAFORMA must immediately rewrite ESTRUCTURA DE TEMPORADAS.
+    await form.locator('[name="platform"]').selectOption("Crunchyroll");
+    await page.waitForFunction(
+      () => {
+        const node = document.querySelector('form[data-form="title"] [name="seasons"]');
+        if (!node) return false;
+        const counts = String(node.value).split(/[,\s]+/).filter(Boolean);
+        return counts.length === 29;
+      },
+      null,
+      { timeout: 5000 },
+    );
+
+    const crunchyrollCounts = await countsFromInput(form.locator('[name="seasons"]'));
+    check(crunchyrollCounts.length === 29, `platform switch: expected 29 Crunchyroll parts (found ${crunchyrollCounts.length})`);
+    check(
+      seasonTotal(crunchyrollCounts) === 500,
+      `platform switch: Crunchyroll parts do not sum to 500 (${seasonTotal(crunchyrollCounts)})`,
+    );
+    check(
+      (await form.locator('[data-catalog-structure]').inputValue()) === "crunchyroll",
+      "platform switch: the catalog structure select did not follow the platform",
+    );
+    check(
+      (await form.locator('[name="catalogStructure"]').inputValue()) === "crunchyroll",
+      "platform switch: the hidden catalog structure was not updated",
+    );
+
+    const switchedSeason = Number(await form.locator('[name="season"]').inputValue());
+    const switchedEpisode = Number(await form.locator('[name="episode"]').inputValue());
+    check(
+      absoluteEpisode(crunchyrollCounts, switchedSeason, switchedEpisode) === beforeGlobal,
+      `platform switch: absolute episode was lost (S${switchedSeason}E${switchedEpisode})`,
+    );
+
+    const baseCounts = await countsFromInput(form.locator('[name="baseSeasons"]'));
+    check(baseCounts.length === 21, `platform switch: baseSeasons should stay on the official 21-season layout (found ${baseCounts.length})`);
+    check(seasonTotal(baseCounts) === 500, `platform switch: baseSeasons do not sum to 500 (${seasonTotal(baseCounts)})`);
+
+    // Switching back must restore the Netflix position as well.
+    await form.locator('[name="platform"]').selectOption("Netflix");
+    await page.waitForFunction(
+      () => {
+        const node = document.querySelector('form[data-form="title"] [name="seasons"]');
+        return node && String(node.value).split(/[,\s]+/).filter(Boolean).length === 21;
+      },
+      null,
+      { timeout: 5000 },
+    );
+    check((await form.locator('[name="season"]').inputValue()) === "10", "platform switch: Netflix season was not restored");
+    check((await form.locator('[name="episode"]').inputValue()) === "5", "platform switch: Netflix episode was not restored");
+
+    // Save the Crunchyroll edition and confirm it persists for editing.
+    await form.locator('[name="platform"]').selectOption("Crunchyroll");
+    await page.waitForFunction(
+      () => {
+        const node = document.querySelector('form[data-form="title"] [name="seasons"]');
+        return node && String(node.value).split(/[,\s]+/).filter(Boolean).length === 29;
+      },
+      null,
+      { timeout: 5000 },
+    );
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(() => document.querySelector("#modal").hidden);
+
+    const card = page.locator(".title-card", { hasText: "Naruto: Shippūden" }).first();
+    check(await card.isVisible(), "platform switch: saved title is not visible in the catalog");
+    const structureTag = await card.locator('[data-action="catalogStructure"]').textContent();
+    check(/Crunchyroll/i.test(structureTag || ""), `platform switch: catalog card did not keep Crunchyroll (${structureTag})`);
+
+    await card.locator('[data-action="edit"]').click();
+    await page.waitForSelector('form[data-form="title"]');
+    const reopened = page.locator('form[data-form="title"]');
+    check((await reopened.locator('[name="platform"]').inputValue()) === "Crunchyroll", "platform switch: platform did not persist");
+    const persistedCounts = await countsFromInput(reopened.locator('[name="seasons"]'));
+    check(persistedCounts.length === 29, `platform switch: persisted structure is not 29 parts (found ${persistedCounts.length})`);
+    check(seasonTotal(persistedCounts) === 500, `platform switch: persisted structure does not sum to 500 (${seasonTotal(persistedCounts)})`);
+    await reopened.locator('[data-action="closeModal"]').first().click();
+    await page.waitForFunction(() => document.querySelector("#modal").hidden);
+
+    await checkNoErrors(errors, "platform switch");
+  } catch (error) {
+    failures.push(`platform switch: ${error.message}`);
+    try {
+      await page.screenshot({ path: path.join(shotDir, "platform-switch-failure.png"), fullPage: true });
+    } catch {
+      /* no-op */
+    }
+  } finally {
+    await context.close();
   }
 }
 
@@ -426,7 +577,7 @@ async function runViewport(browser, base, name, viewport) {
     await form.locator('[name="title"]').fill("Verification Title");
     await form.locator('[name="type"]').selectOption("series");
     await form.locator('[name="status"]').selectOption("watching");
-    await form.locator('[name="platform"]').fill("Netflix");
+    await form.locator('[name="platform"]').selectOption("Netflix");
     await form.locator('[name="seasons"]').fill("5, 5");
     await form.locator('[name="totalEpisodes"]').fill("10");
     await form.locator('[name="season"]').fill("1");
@@ -618,6 +769,7 @@ await catalogScraperChecks();
 
 const browser = await chromium.launch({ headless: true });
 try {
+  await catalogPlatformSwitchCheck(browser, base);
   await runViewport(browser, base, "mobile-390x844", { width: 390, height: 844 });
   await runViewport(browser, base, "tablet-768x1024", { width: 768, height: 1024 });
   await runViewport(browser, base, "desktop-1440x900", { width: 1440, height: 900 });
