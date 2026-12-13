@@ -58,7 +58,8 @@ const KEYS = [
   "form.overviewPlaceholder", "form.notes", "form.notesPlaceholder", "form.filler",
   /* filler */
   "filler.title", "filler.badge", "filler.skip", "filler.skippedToast", "filler.none", "filler.added",
-  "filler.removed", "filler.invalid", "filler.canonWatched",
+  "filler.removed", "filler.invalid", "filler.canonWatched", "filler.import", "filler.importing",
+  "filler.importDone", "filler.importNone", "filler.importError", "filler.importMissingTitle",
   /* settings */
   "settings.title", "settings.subtitle", "settings.appearance", "settings.language", "settings.languageHint",
   "settings.auto", "settings.autoDetected", "settings.region", "settings.theme", "settings.themeHint",
@@ -2709,11 +2710,80 @@ const VALUES = {
   ],
 };
 
+/* Newer keys live outside the positional VALUES arrays so older translations
+   stay stable and every language can be extended without index drift. */
+const EXTRA_VALUES = {
+  en: {
+    "filler.import": "Import filler",
+    "filler.importing": "Searching filler...",
+    "filler.importDone": "Imported {count} filler episodes ({ranges})",
+    "filler.importNone": "No filler episodes found — this anime is 100% canon or no data is available.",
+    "filler.importError": "Could not fetch filler data. Please try again.",
+    "filler.importMissingTitle": "Enter a title first.",
+  },
+  es: {
+    "filler.import": "Importar relleno",
+    "filler.importing": "Buscando relleno...",
+    "filler.importDone": "Se importaron {count} episodios de relleno ({ranges})",
+    "filler.importNone": "No se encontraron episodios de relleno: el anime es 100 % canon o no hay datos disponibles.",
+    "filler.importError": "No se pudieron obtener los datos de relleno. Inténtalo de nuevo.",
+    "filler.importMissingTitle": "Introduce un título primero.",
+  },
+  pt: {
+    "filler.import": "Importar filler",
+    "filler.importing": "Buscando filler...",
+    "filler.importDone": "Importados {count} episódios de filler ({ranges})",
+    "filler.importNone": "Nenhum episódio de filler encontrado — o anime é 100% canônico ou não há dados disponíveis.",
+    "filler.importError": "Não foi possível obter os dados de filler. Tente novamente.",
+    "filler.importMissingTitle": "Informe um título primeiro.",
+  },
+  fr: {
+    "filler.import": "Importer le filler",
+    "filler.importing": "Recherche du filler...",
+    "filler.importDone": "{count} épisodes filler importés ({ranges})",
+    "filler.importNone": "Aucun épisode filler trouvé — l’anime est 100 % canon ou aucune donnée n’est disponible.",
+    "filler.importError": "Impossible de récupérer les données de filler. Réessayez.",
+    "filler.importMissingTitle": "Saisissez d’abord un titre.",
+  },
+  de: {
+    "filler.import": "Filler importieren",
+    "filler.importing": "Filler wird gesucht...",
+    "filler.importDone": "{count} Filler-Episoden importiert ({ranges})",
+    "filler.importNone": "Keine Filler-Episoden gefunden — der Anime ist 100 % Kanon oder es sind keine Daten verfügbar.",
+    "filler.importError": "Filler-Daten konnten nicht abgerufen werden. Bitte erneut versuchen.",
+    "filler.importMissingTitle": "Bitte zuerst einen Titel eingeben.",
+  },
+  it: {
+    "filler.import": "Importa filler",
+    "filler.importing": "Ricerca del filler...",
+    "filler.importDone": "Importati {count} episodi filler ({ranges})",
+    "filler.importNone": "Nessun episodio filler trovato — l’anime è 100% canon o non ci sono dati disponibili.",
+    "filler.importError": "Impossibile recuperare i dati filler. Riprova.",
+    "filler.importMissingTitle": "Inserisci prima un titolo.",
+  },
+  ja: {
+    "filler.import": "フィラーをインポート",
+    "filler.importing": "フィラーを検索中...",
+    "filler.importDone": "{count}話のフィラーをインポートしました（{ranges}）",
+    "filler.importNone": "フィラー話は見つかりませんでした。完全に原作準拠か、データがありません。",
+    "filler.importError": "フィラーデータを取得できませんでした。もう一度お試しください。",
+    "filler.importMissingTitle": "先にタイトルを入力してください。",
+  },
+  ko: {
+    "filler.import": "필러 가져오기",
+    "filler.importing": "필러 검색 중...",
+    "filler.importDone": "{count}개의 필러 에피소드를 가져왔습니다 ({ranges})",
+    "filler.importNone": "필러 에피소드를 찾지 못했습니다. 100% 정사이거나 데이터가 없습니다.",
+    "filler.importError": "필러 데이터를 가져오지 못했습니다. 다시 시도하세요.",
+    "filler.importMissingTitle": "먼저 제목을 입력하세요.",
+  },
+};
+
 const DICT = {};
 for (const [code, values] of Object.entries(VALUES)) {
   DICT[code] = {};
   KEYS.forEach((key, index) => {
-    DICT[code][key] = values[index] ?? DICT.en?.[key] ?? key;
+    DICT[code][key] = values[index] ?? EXTRA_VALUES[code]?.[key] ?? EXTRA_VALUES.en?.[key] ?? DICT.en?.[key] ?? key;
   });
 }
 

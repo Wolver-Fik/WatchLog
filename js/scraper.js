@@ -8,6 +8,9 @@ import { knownProfile, normalizeTitleKey, seasonTotal, sanitizeSeasons } from ".
 const TVMAZE = "https://api.tvmaze.com";
 const JIKAN = "https://api.jikan.moe/v4";
 const ITUNES = "https://itunes.apple.com/search";
+const ALLORIGINS = "https://api.allorigins.win/get?url=";
+const ANIME_FILLER_LIST = "https://www.animefillerlist.com/shows";
+const JIKAN_PAGE_DELAY = 350;
 
 const cache = new Map();
 let jsonpCounter = 0;
@@ -155,6 +158,318 @@ function dedupeStrings(values) {
     out.push(clean);
   }
   return out;
+}
+
+/* --------------------------------------------------------------------------
+   Filler detection — Jikan first, AnimeFillerList as a key-free fallback.
+   All episode numbers are absolute so ranges survive any season layout.
+   -------------------------------------------------------------------------- */
+
+function abortError() {
+  const error = new Error("Aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+function wait(ms, signal) {
+  if (!ms) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError());
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener?.("abort", onAbort);
+      resolve();
+    }, ms);
+    function onAbort() {
+      clearTimeout(timer);
+      reject(abortError());
+    }
+    signal?.addEventListener?.("abort", onAbort, { once: true });
+  });
+}
+
+function compactNumbers(numbers) {
+  const sorted = [...new Set(
+    (Array.isArray(numbers) ? numbers : [])
+      .map((value) => Math.round(Number(value)))
+      .filter((value) => Number.isFinite(value) && value > 0),
+  )].sort((a, b) => a - b);
+  const ranges = [];
+  for (const number of sorted) {
+    const last = ranges[ranges.length - 1];
+    if (last && number <= last.to + 1) {
+      last.to = Math.max(last.to, number);
+    } else {
+      ranges.push({ from: number, to: number });
+    }
+  }
+  return ranges;
+}
+
+/**
+ * Compact any collection of episode numbers into ordered absolute ranges.
+ * @returns {string} e.g. "57-71, 91-112"
+ */
+export function compactEpisodeRanges(numbers) {
+  return compactNumbers(numbers)
+    .map((range) => (range.from === range.to ? String(range.from) : `${range.from}-${range.to}`))
+    .join(", ");
+}
+
+/**
+ * Parse a compact ranges string or a list of ranges/numbers into canonical
+ * `{ from, to }` objects. Used by the UI when merging imported filler.
+ */
+export function parseFillerRanges(value) {
+  if (Array.isArray(value)) {
+    const numbers = [];
+    for (const entry of value) {
+      if (entry && typeof entry === "object") {
+        const from = Math.round(Number(entry.from ?? entry.start ?? 0));
+        const to = Math.round(Number(entry.to ?? entry.end ?? from));
+        if (from > 0 && to >= from) {
+          for (let episode = from; episode <= to; episode += 1) numbers.push(episode);
+        }
+      } else if (Number(entry) > 0) {
+        numbers.push(Number(entry));
+      }
+    }
+    return compactNumbers(numbers);
+  }
+  const numbers = [];
+  const text = String(value || "");
+  for (const chunk of text.split(/[;,]/)) {
+    const match = chunk.trim().match(/^(\d+)\s*(?:[-–]\s*(\d+))?$/);
+    if (!match) continue;
+    const from = Number(match[1]);
+    const to = Number(match[2] || match[1]);
+    if (!from || to < from) continue;
+    for (let episode = from; episode <= to; episode += 1) numbers.push(episode);
+  }
+  return compactNumbers(numbers);
+}
+
+function episodeNumber(episode, fallback) {
+  const candidates = [episode?.number, episode?.episode, episode?.mal_id];
+  for (const candidate of candidates) {
+    const value = Math.round(Number(candidate));
+    if (Number.isFinite(value) && value > 0) return value;
+  }
+  return fallback;
+}
+
+function animeSlug(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function resultFor(numbers, source, extras = {}) {
+  const rangesList = compactNumbers(numbers).map((range) => ({ ...range }));
+  const ranges = compactEpisodeRanges(numbers);
+  const result = {
+    ranges,
+    rangesList,
+    episodes: rangesList.flatMap((range) => {
+      const list = [];
+      for (let episode = range.from; episode <= range.to; episode += 1) list.push(episode);
+      return list;
+    }),
+    count: rangesList.reduce((sum, range) => sum + range.to - range.from + 1, 0),
+    source,
+    malId: Number(extras.malId) || 0,
+    title: extras.title || "",
+    url: extras.url || "",
+  };
+  Object.defineProperty(result, "toString", {
+    value: () => ranges,
+    enumerable: false,
+  });
+  Object.defineProperty(result, Symbol.toPrimitive, {
+    value: () => ranges,
+    enumerable: false,
+  });
+  return result;
+}
+
+function pickJikanMatch(results, title) {
+  const list = Array.isArray(results) ? results : [];
+  const needle = normalizeTitleKey(title);
+  if (!list.length) return null;
+  return (
+    list.find((anime) => [anime?.title, anime?.title_english, anime?.title_japanese].some((name) => normalizeTitleKey(name) === needle)) ||
+    list[0]
+  );
+}
+
+async function jikanFillerNumbers(title, options = {}) {
+  const signal = options.signal;
+  let malId = Math.round(Number(options.malId || options.mal_id || 0));
+  const titles = [String(title || "")];
+  if (!malId) {
+    const query = String(title || "").trim();
+    if (!query) return { numbers: [], malId: 0, titles };
+    const search = await fetchJSON(`${JIKAN}/anime?q=${encodeURIComponent(query)}&limit=5&sfw=true`, { signal });
+    const match = pickJikanMatch(search?.data, query);
+    if (!match?.mal_id) return { numbers: [], malId: 0, titles };
+    malId = Number(match.mal_id) || 0;
+    for (const name of [match.title, match.title_english, match.title_japanese]) {
+      if (name) titles.push(String(name));
+    }
+  }
+  if (!malId) return { numbers: [], malId: 0, titles };
+
+  const delay = Math.max(0, Number(options.pageDelay ?? JIKAN_PAGE_DELAY) || 0);
+  const maxPages = Math.max(1, Math.min(100, Number(options.maxPages) || 60));
+  const includeRecap = Boolean(options.includeRecap || options.recap);
+  const numbers = [];
+  let page = 1;
+  while (page <= maxPages) {
+    const payload = await fetchJSON(`${JIKAN}/anime/${encodeURIComponent(String(malId))}/episodes?page=${page}`, { signal });
+    const episodes = Array.isArray(payload?.data) ? payload.data : [];
+    if (!episodes.length) break;
+    const offset = Number(payload?.pagination?.items?.offset);
+    const start = Number.isFinite(offset) && offset >= 0 ? offset : (page - 1) * 100;
+    episodes.forEach((episode, index) => {
+      if (episode?.filler === true || (includeRecap && episode?.recap === true)) {
+        numbers.push(episodeNumber(episode, start + index + 1));
+      }
+    });
+    const pagination = payload?.pagination || {};
+    const lastPage = Number(pagination.last_visible_page) || 0;
+    const hasNext = pagination.has_next_page === true || (lastPage > page);
+    if (!hasNext) break;
+    page += 1;
+    await wait(delay, signal);
+  }
+  return { numbers, malId, titles };
+}
+
+function extractNumbersFromSection(section) {
+  const patterns = [
+    /<td[^>]*class=["'][^"']*\bnumber\b[^"']*["'][^>]*>[\s\S]*?(?<!\d)(\d{1,4})(?!\d)/gi,
+    /data-(?:episode|number)=["'](\d{1,4})["']/gi,
+    /href=["'][^"']*\/episodes\/(\d{1,4})["']/gi,
+    /<td[^>]*>\s*(?:<a[^>]*>)?\s*(\d{1,4})\s*(?:<\/a>)?\s*<\/td>/gi,
+  ];
+  for (const pattern of patterns) {
+    const found = [];
+    let match;
+    while ((match = pattern.exec(section))) found.push(Number(match[1]));
+    if (found.length) return found;
+  }
+  return [];
+}
+
+/**
+ * Parse an AnimeFillerList show page. Only the "Filler Episodes" and
+ * "Mostly Filler" blocks are considered; canon/mixed blocks are ignored.
+ */
+export function parseAnimeFillerListHtml(html) {
+  const source = String(html || "");
+  if (!source) return [];
+  const heading = /<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi;
+  const headings = [];
+  let match;
+  while ((match = heading.exec(source))) {
+    headings.push({ start: match.index, end: heading.lastIndex, text: stripHtml(match[1]) });
+  }
+  const numbers = [];
+  for (let index = 0; index < headings.length; index += 1) {
+    const label = headings[index].text.toLowerCase();
+    if (!/filler/.test(label) || /canon|mixed/.test(label)) continue;
+    if (!/filler episodes|mostly filler|^filler$|filler list/.test(label)) continue;
+    const end = headings[index + 1]?.start ?? source.length;
+    numbers.push(...extractNumbersFromSection(source.slice(headings[index].end, end)));
+  }
+  if (!numbers.length && /filler/i.test(source)) {
+    numbers.push(...extractNumbersFromSection(source));
+  }
+  return [...new Set(numbers.filter((value) => Number.isFinite(value) && value > 0))];
+}
+
+async function animeFillerListNumbers(title, options = {}, candidateTitles = []) {
+  if (options.fallback === false) return { numbers: [], url: "" };
+  const slugs = [
+    ...(Array.isArray(options.slugs) ? options.slugs : []),
+    options.slug,
+    ...candidateTitles,
+    title,
+  ]
+    .map(animeSlug)
+    .filter(Boolean);
+  const tried = new Set();
+  for (const slug of slugs) {
+    if (tried.has(slug)) continue;
+    tried.add(slug);
+    const showUrl = `${ANIME_FILLER_LIST}/${slug}`;
+    try {
+      const payload = await fetchJSON(`${ALLORIGINS}${encodeURIComponent(showUrl)}`, { signal: options.signal });
+      const html = typeof payload === "string" ? payload : payload?.contents || payload?.html || "";
+      const numbers = parseAnimeFillerListHtml(html);
+      if (numbers.length) return { numbers, url: showUrl };
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+    }
+  }
+  return { numbers: [], url: "" };
+}
+
+/**
+ * Detect filler episodes without API keys.
+ *
+ * 1. Jikan v4: search the anime (or use `options.malId`) and paginate its
+ *    episode list, collecting `filler: true` (and optionally `recap: true`).
+ * 2. AnimeFillerList via the read-only allorigins CORS proxy when Jikan has no
+ *    filler episodes (or cannot be reached).
+ *
+ * Numbers are always absolute, so the returned ranges work unchanged across
+ * Netflix seasons, Crunchyroll parts or a continuous episode layout.
+ *
+ * @param {string} title Anime title.
+ * @param {{ malId?: number|string, includeRecap?: boolean, fallback?: boolean,
+ *   pageDelay?: number, signal?: AbortSignal, slug?: string, slugs?: string[] }} [options]
+ * @returns {Promise<{ ranges: string, rangesList: {from:number,to:number}[],
+ *   episodes: number[], count: number, source: string, malId: number,
+ *   title: string, url: string }>}
+ */
+export async function fetchAnimeFillerRanges(title, options = {}) {
+  const label = String(title || "").trim();
+  if (!label) return resultFor([], "none");
+  let jikan = { numbers: [], malId: 0, titles: [label] };
+  try {
+    jikan = await jikanFillerNumbers(label, options);
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+    jikan = { numbers: [], malId: Math.round(Number(options.malId || 0)) || 0, titles: [label] };
+  }
+  if (jikan.numbers.length) {
+    return resultFor(jikan.numbers, "jikan", {
+      malId: jikan.malId,
+      title: label,
+      url: jikan.malId ? `https://myanimelist.net/anime/${jikan.malId}` : "",
+    });
+  }
+  try {
+    const fallback = await animeFillerListNumbers(label, options, jikan.titles);
+    if (fallback.numbers.length) {
+      return resultFor(fallback.numbers, "animefillerlist", {
+        malId: jikan.malId,
+        title: label,
+        url: fallback.url,
+      });
+    }
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+  }
+  return resultFor([], "none", { malId: jikan.malId, title: label });
 }
 
 async function searchTVMaze(query, signal) {

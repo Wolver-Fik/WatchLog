@@ -37,7 +37,15 @@ import {
   THEMES,
 } from "./storage.js";
 import { createDemoState, getDemoTitles, DEMO_META } from "./demo.js";
-import { searchTitles, enrichResult, fileToPoster, isOnline, sourceLabel } from "./scraper.js";
+import {
+  searchTitles,
+  enrichResult,
+  fetchAnimeFillerRanges,
+  parseFillerRanges,
+  fileToPoster,
+  isOnline,
+  sourceLabel,
+} from "./scraper.js";
 import {
   absoluteEpisode,
   applyStructure,
@@ -303,6 +311,25 @@ function titleMinutes(title) {
 function fillerCount(title) {
   if (!Array.isArray(title.filler)) return 0;
   return title.filler.reduce((sum, range) => sum + Math.max(0, range.to - range.from + 1), 0);
+}
+
+function mergeFillerRanges(...sources) {
+  const ranges = [];
+  for (const source of sources) {
+    for (const entry of parseFillerRanges(source)) {
+      const last = ranges[ranges.length - 1];
+      if (last && entry.from <= last.to + 1) last.to = Math.max(last.to, entry.to);
+      else ranges.push({ from: entry.from, to: entry.to });
+    }
+  }
+  return ranges.sort((a, b) => a.from - b.from);
+}
+
+function fillerRangeCount(ranges) {
+  return (Array.isArray(ranges) ? ranges : []).reduce(
+    (sum, range) => sum + Math.max(0, Number(range.to) - Number(range.from) + 1),
+    0,
+  );
 }
 
 function isFillerEpisode(title, global) {
@@ -806,6 +833,11 @@ function cardActions(title) {
     buttons.push(
       `<button class="btn btn-primary btn-episode" type="button" data-action="rewatch" data-id="${id}">${icon("refresh")}${esc(t("card.rewatch"))}</button>`,
       `<button class="btn btn-sm" type="button" data-action="edit" data-id="${id}">${icon("pen")}${esc(t("card.edit"))}</button>`,
+    );
+  }
+  if (title.type === "anime") {
+    buttons.push(
+      `<button class="btn btn-sm btn-ghost" type="button" data-action="importFiller" data-id="${id}">${icon("sparkles")}${esc(t("filler.import"))}</button>`,
     );
   }
   return buttons.join("");
