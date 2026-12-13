@@ -118,6 +118,97 @@ try {
   assert.equal(spain.title, "Como Dios", "Spain should get the España title.");
   assert.equal(spain.originalTitle, "Bruce Almighty");
 
+  // 2d) The synopsis is a short premise: complete sentences, no abbreviation splits, no full plot.
+  const longPlot = "El Joker contrató al Dr. Smith y a J. R. Ewing para el golpe al banco de Gotham. " +
+    "Cada cómplice debía eliminar a otro cuando terminara su parte del trabajo. " +
+    "Al final solo quedó el Joker, que escapó con todo el botín en un autobús escolar. " +
+    "Mientras tanto, la policía de la ciudad no lograba encontrar ninguna pista sólida. " +
+    "Batman decidió investigar por su cuenta durante toda la noche. " +
+    "\nSegundo párrafo con el resto de la historia. ".repeat(30) + "FINAL SECRETO.";
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("v3-cinemeta.strem.io/meta/movie/")) return jsonResponse({ meta: { name: "Long Plot", year: "2008", runtime: "152 min" } });
+    if (url.includes("wikidata.org/w/api.php") && url.includes("list=search")) return jsonResponse({ query: { search: [{ title: "Q9" }] } });
+    if (url.includes("wikidata.org/w/api.php") && url.includes("wbgetentities")) {
+      return jsonResponse({ entities: { Q9: { labels: { es: { value: "Trama Larga" } }, sitelinks: { eswiki: { title: "Trama Larga" } } } } });
+    }
+    if (url.includes("es.wikipedia.org/w/api.php")) {
+      return jsonResponse({ query: { pages: [{ extract: `Intro.\n\n== Argumento ==\n${longPlot}\n\n== Reparto ==\nX`, original: { source: "https://upload.wikimedia.org/poster.jpg" } }] } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  const longOne = await enrichResult({ ...movie, sourceId: "tt7777777", poster: "" }, "es", "UY");
+  assert.ok(longOne.overview.length >= 300 && longOne.overview.length <= 700, `Synopsis should be 300-700 chars, got ${longOne.overview.length}`);
+  assert.ok(/[.!?]$/.test(longOne.overview), "Synopsis must end on a full sentence.");
+  assert.ok(longOne.overview.includes("Dr. Smith y a J. R. Ewing para el golpe"), "Abbreviations must not be treated as sentence ends.");
+  assert.ok(!longOne.overview.includes("FINAL SECRETO"), "The synopsis must not narrate the whole story.");
+  assert.equal(longOne.poster, "https://upload.wikimedia.org/poster.jpg", "Wikipedia image is used when Cinemeta has no poster.");
+
+  // 2e) Regional title formats seen on Spanish Wikipedia.
+  const intros = [
+    ["The Dark Knight2\u200b (titulada El caballero oscuro en España y Batman: el caballero de la noche en Hispanoamérica) es una película", "UY", "Batman: el caballero de la noche"],
+    ["The Dark Knight (conocida como Batman: el caballero de la noche en Hispanoamérica) es una película", "MX", "Batman: el caballero de la noche"],
+    ["Bruce Almighty, conocida como Todopoderoso en Hispanoamérica y Como Dios en España, es una película", "ES", "Como Dios"],
+    ["Titanic (titulada Titanic en Hispanoamérica) es una película", "AR", "Titanic"],
+  ];
+  for (const [intro, region, expected] of intros) {
+    globalThis.fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("v3-cinemeta.strem.io/meta/movie/")) return jsonResponse({ meta: { name: "X", year: "2008" } });
+      if (url.includes("list=search")) return jsonResponse({ query: { search: [{ title: "Q1" }] } });
+      if (url.includes("wbgetentities")) return jsonResponse({ entities: { Q1: { labels: { es: { value: "Etiqueta" } }, sitelinks: { eswiki: { title: "Etiqueta" } } } } });
+      if (url.includes("es.wikipedia.org")) return jsonResponse({ query: { pages: [{ extract: intro }] } });
+      throw new Error(`Unexpected request: ${url}`);
+    };
+    const r = await enrichResult({ ...movie, sourceId: "tt1111111" }, "es", region);
+    assert.equal(r.title, expected, `Region ${region}: ${intro.slice(0, 50)}`);
+  }
+
+  // 2f) Spanish title search falls back to Wikidata when Cinemeta finds little.
+  clearSearchCache();
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("api.tvmaze.com")) return jsonResponse([]);
+    if (url.includes("api.jikan.moe")) return jsonResponse({ data: [] });
+    if (url.includes("v3-cinemeta.strem.io/catalog")) return jsonResponse({ metas: [] });
+    if (url.includes("action=wbsearchentities")) {
+      return jsonResponse({ search: [
+        { id: "Q1", label: "El caballero oscuro", description: "película de 2008 dirigida por Christopher Nolan" },
+        { id: "Q2", label: "El caballero de la noche (serie)", description: "serie de televisión" },
+      ] });
+    }
+    if (url.includes("action=wbgetclaims") && url.includes("entity=Q1")) {
+      return jsonResponse({ claims: { P345: [{ mainsnak: { datavalue: { value: "tt0468569" } } }] } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  const es = await searchTitles("El caballero de la noche", { type: "all", lang: "es", country: "UY", force: true });
+  assert.equal(es.results.length, 1);
+  assert.equal(es.results[0].sourceId, "tt0468569");
+  assert.equal(es.results[0].title, "El caballero oscuro");
+  assert.equal(es.results[0].year, 2008);
+
+  // 2g) Quotas: many series/anime matches must not hide the movies.
+  clearSearchCache();
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("api.tvmaze.com")) {
+      return jsonResponse(Array.from({ length: 10 }, (_, i) => ({ show: { id: i + 1, name: `Justice League Show ${i + 1}`, type: "Scripted", language: "English", genres: [] } })));
+    }
+    if (url.includes("api.jikan.moe")) return jsonResponse({ data: Array.from({ length: 10 }, (_, i) => ({ mal_id: i + 1, title: `Justice League Anime ${i + 1}`, episodes: 12, year: 2020, images: { jpg: {} } })) });
+    if (url.includes("v3-cinemeta.strem.io/catalog")) {
+      return jsonResponse({ metas: [
+        { id: "tt50816944", imdb_id: "tt50816944", name: "Justice League", year: "2025" },
+        ...Array.from({ length: 6 }, (_, i) => ({ id: `tt000000${i}`, imdb_id: `tt000000${i}`, name: `Justice League Movie ${i + 1}`, year: String(2000 + i), imdbRating: "7.1" })),
+      ] });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  const crowded = await searchTitles("Justice League", { type: "all", lang: "en", country: "US", force: true });
+  const movies = crowded.results.filter((item) => item.type === "movie");
+  assert.equal(movies.length, 7, "All movie matches should stay visible.");
+  assert.equal(movies[movies.length - 1].sourceId, "tt50816944", "Unrated obscure entries must be listed after rated ones.");
+
   // 3) A temporary Cinemeta outage must not cache a partial all-source response.
   clearSearchCache();
   let failMovieSource = true;

@@ -547,16 +547,37 @@ const WIKI_PLOT_HEADINGS = {
   ko: ["줄거리", "개요", "내용", "시놉시스"],
 };
 
-function trimToSentence(text, max) {
-  const value = String(text || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  if (value.length <= max) return value;
-  const cut = value.slice(0, max);
-  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("\u3002"));
-  if (end > max * 0.5) return cut.slice(0, end + 1).trim();
-  return `${cut.replace(/\s+\S*$/, "").trim()}\u2026`;
+const ABBREVIATION = /(?:^|[\s("“«.])(?:Dr|Dra|Dres|Sr|Sra|Srta|Sres|Mr|Mrs|Ms|Jr|St|Prof|Profa|Lic|Ing|Gral|Cnel|Cap|Sgto|vs|etc|aprox|núm|Mt|Av|[A-Za-zÁÉÍÓÚÑ])$/;
+
+function splitSentences(text) {
+  const flat = String(text || "").replace(/\s+/g, " ").trim();
+  const re = /(?:[.!?]["”»')\]]*\s+(?=[A-ZÁÉÍÓÚÑ¿¡"“«(0-9])|\u3002)/g;
+  const sentences = [];
+  let last = 0;
+  let match;
+  while ((match = re.exec(flat))) {
+    if (match[0][0] === "." && ABBREVIATION.test(flat.slice(Math.max(0, match.index - 12), match.index))) continue;
+    sentences.push(flat.slice(last, match.index + match[0].trimEnd().length).trim());
+    last = match.index + match[0].length;
+  }
+  if (last < flat.length) sentences.push(flat.slice(last).trim());
+  return sentences.filter(Boolean);
 }
 
-// Prefer the plot section of the Wikipedia article; fall back to its intro.
+// A synopsis is the premise, not the whole story: a few complete sentences
+// (about 300-700 characters), never cut in the middle of a sentence.
+function summarize(text, min = 300, max = 700) {
+  let out = "";
+  for (const sentence of splitSentences(text)) {
+    const next = out ? `${out} ${sentence}` : sentence;
+    if (out && next.length > max) break;
+    out = next;
+    if (out.length >= min) break;
+  }
+  return out.length > max ? `${out.slice(0, max).replace(/\s+\S*$/, "")}\u2026` : out;
+}
+
+// Prefer the opening of the plot section of the Wikipedia article; fall back to its intro.
 function pickWikiSynopsis(extract, lang) {
   const text = String(extract || "").replace(/\r/g, "");
   if (!text.trim()) return "";
@@ -565,30 +586,39 @@ function pickWikiSynopsis(extract, lang) {
   for (let i = 1; i < parts.length; i += 2) {
     if (!wanted.includes(parts[i].trim().toLowerCase())) continue;
     const body = (parts[i + 1] || "").trim();
-    if (body.length >= 120) return trimToSentence(body, 1100);
+    if (body.length >= 120) return summarize(body);
   }
-  return trimToSentence(parts[0], 900);
+  return summarize(parts[0]);
 }
 
 const LATAM_COUNTRIES = { MX: "México", AR: "Argentina", CL: "Chile", CO: "Colombia", PE: "Perú", UY: "Uruguay", VE: "Venezuela" };
+const REGION_WORDS = "Hispanoamérica|Latinoamérica|América Latina|España|México|Argentina|Chile|Colombia|Perú|Venezuela|Uruguay";
 
-// Spanish Wikipedia usually names regional titles in the first parenthesis, e.g.
+// Spanish Wikipedia usually names regional titles in the first sentence, e.g.
 // "X (titulada Como Dios en España y Todopoderoso en Hispanoamérica) es una película…".
 function regionalSpanishTitle(intro, region) {
   const code = String(region || "").toUpperCase();
-  const head = String(intro || "").slice(0, 600).split(/\s(?:es|fue|son)\s(?:una|un|la|el)\s/)[0].slice(0, 320);
-  const re = /(?:titulad[ao]|conocid[ao] como|llamad[ao]|estrenad[ao] como|distribuid[ao] como|lanzad[ao] como)?\s*[«"“]?([A-ZÁÉÍÓÚÑ¡¿0-9][^(),«»"“”;\n]{1,70}?)[»"”]?\s+en\s+(Hispanoamérica|Latinoamérica|América Latina|España|México|Argentina|Chile|Colombia|Perú|Venezuela|Uruguay)/g;
+  const head = String(intro || "")
+    .replace(/[\u200b\u00ad]/g, "")
+    .replace(/(?<=\p{L})\d+(?=[\s(,.;])/gu, "")
+    .slice(0, 700)
+    .split(/\s(?:es|fue|son)\s(?:una|un|la|el)\s/)[0]
+    .slice(0, 400);
+  const delimiter = new RegExp(`[(;,]|\\b(?:titulad[ao]|conocid[ao] como|llamad[ao]|denominad[ao]|estrenad[ao] como|distribuid[ao] como|lanzad[ao] como|como)\\s|(?<=(?:${REGION_WORDS})\\s)(?:y|o|e)\\s`, "g");
   let best = { score: 0, title: "" };
-  let match;
-  while ((match = re.exec(head))) {
-    const title = match[1].trim();
-    const where = match[2];
+  for (const mention of head.matchAll(new RegExp(`\\s+en\\s+(${REGION_WORDS})`, "g"))) {
+    const segment = head.slice(0, mention.index);
+    let start = 0;
+    for (const found of segment.matchAll(delimiter)) start = found.index + found[0].length;
+    const title = segment.slice(start).replace(/^[\s"«“]+|[\s"»”,]+$/g, "");
+    if (title.length < 2 || title.length > 80 || !/^[\p{Lu}\d¡¿]/u.test(title)) continue;
+    const where = mention[1];
     let score = 0;
     if (code === "ES") score = where === "España" ? 3 : 0;
     else if (where === LATAM_COUNTRIES[code]) score = 3;
     else if (/Hispanoamérica|Latinoamérica|América Latina/.test(where)) score = 2;
     else if (where !== "España") score = 1;
-    if (title.length >= 2 && score > best.score) best = { score, title };
+    if (score > best.score) best = { score, title };
   }
   return best.title;
 }
@@ -622,23 +652,45 @@ async function localizedMovieInfo(imdbId, lang, region, signal) {
   const pageTitle = entity?.sitelinks?.[site]?.title || "";
   let title = lang === "en" ? "" : label || stripDisambiguation(pageTitle);
   let overview = "";
+  let poster = "";
   if (pageTitle) {
     try {
       const wiki = await fetchJSON(
-        `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(pageTitle)}&format=json&formatversion=2&origin=*`,
+        `https://${lang}.wikipedia.org/w/api.php?action=query&prop=${encodeURIComponent("extracts|pageimages")}&piprop=original&explaintext=1&redirects=1&titles=${encodeURIComponent(pageTitle)}&format=json&formatversion=2&origin=*`,
         { signal, timeoutMs: 8000 },
       );
-      const extract = wiki?.query?.pages?.[0]?.extract;
+      const page = wiki?.query?.pages?.[0];
+      const extract = page?.extract;
+      poster = String(page?.original?.source || "");
       overview = pickWikiSynopsis(extract, lang);
       if (lang === "es") {
         const intro = String(extract || "").split(/^\s*={2,}/m)[0];
-        title = regionalSpanishTitle(intro, region) || title;
+        const regional = regionalSpanishTitle(intro, region);
+        if (!regional) console.debug("[WatchLog] no regional title found. Intro:", intro.slice(0, 320));
+        title = regional || title;
       }
     } catch {
       overview = "";
     }
   }
-  return title || overview ? { title, overview } : null;
+  return title || overview || poster ? { title, overview, poster } : null;
+}
+
+function imageLoads(url, timeoutMs = 4000) {
+  if (typeof Image === "undefined") return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const image = new Image();
+    const timer = setTimeout(() => resolve(false), timeoutMs);
+    image.onload = () => { clearTimeout(timer); resolve(true); };
+    image.onerror = () => { clearTimeout(timer); resolve(false); };
+    image.src = url;
+  });
+}
+
+async function pickPoster(primary, fallback) {
+  if (!primary) return fallback || "";
+  if (!fallback) return primary;
+  return (await imageLoads(primary)) ? primary : fallback;
 }
 
 function cinemetaRuntime(value) {
@@ -648,7 +700,7 @@ function cinemetaRuntime(value) {
 
 function normalizeCinemetaMeta(meta) {
   const imdb = String(meta?.imdb_id || meta?.id || "");
-  const rawPoster = String(meta?.poster || "") || (imdb ? `https://images.metahub.space/poster/medium/${imdb}/img` : "");
+  const rawPoster = String(meta?.poster || "");
   const genres = dedupeStrings([
     ...(Array.isArray(meta?.genres) ? meta.genres : []),
     ...(Array.isArray(meta?.genre) ? meta.genre : []),
@@ -685,10 +737,78 @@ async function searchCinemeta(query, signal) {
     data = await fetchJSON(url, { signal, timeoutMs: 9000 });
   }
   const metas = Array.isArray(data?.metas) ? data.metas : [];
-  return metas
+  const results = metas
     .filter((meta) => meta && meta.name && /^tt\d+/.test(String(meta.imdb_id || meta.id || "")))
-    .slice(0, 15)
+    .slice(0, 20)
     .map(normalizeCinemetaMeta);
+  // Obscure IMDb entries (shorts, fan films) have no rating: list known titles first.
+  return [...results.filter((item) => item.rating > 0), ...results.filter((item) => !(item.rating > 0))].slice(0, 15);
+}
+
+// Search by title in the app language (Wikidata), so "El caballero de la noche"
+// finds the movie even when Cinemeta only knows the original title.
+async function searchWikidataMovies(query, lang, signal) {
+  const found = await fetchJSON(
+    `${WIKIDATA}?action=wbsearchentities&search=${encodeURIComponent(query)}&language=${lang}&uselang=${lang}&type=item&limit=10&format=json&origin=*`,
+    { signal, timeoutMs: 6000 },
+  );
+  const candidates = (Array.isArray(found?.search) ? found.search : [])
+    .filter((item) => /^Q\d+$/.test(String(item?.id || "")) && /pel[ií]cula|film|filme|movie|映画|영화/i.test(String(item?.description || "")))
+    .slice(0, 6);
+  const settled = await Promise.allSettled(candidates.map((item) =>
+    fetchJSON(`${WIKIDATA}?action=wbgetclaims&entity=${item.id}&property=P345&format=json&origin=*`, { signal, timeoutMs: 6000 }),
+  ));
+  const results = [];
+  settled.forEach((entry, index) => {
+    if (entry.status !== "fulfilled") return;
+    const imdb = entry.value?.claims?.P345?.[0]?.mainsnak?.datavalue?.value;
+    if (!/^tt\d+$/.test(String(imdb || ""))) return;
+    const item = candidates[index];
+    results.push({
+      id: `cinemeta-${imdb}`,
+      sourceId: imdb,
+      source: "cinemeta",
+      localized: true,
+      title: item.label || "",
+      type: "movie",
+      year: parseYear(item.description),
+      overview: "",
+      poster: "",
+      genres: [],
+      totalEpisodes: 0,
+      seasons: [],
+      episodeRuntime: 0,
+      runtime: 0,
+      rating: 0,
+      network: "",
+      url: `https://www.imdb.com/title/${imdb}/`,
+      status: "",
+      raw: item,
+    });
+  });
+  return results;
+}
+
+async function searchMovies(query, signal, lang) {
+  let results = [];
+  let failure = null;
+  try {
+    results = await searchCinemeta(query, signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    failure = error;
+  }
+  if (lang !== "en" && results.length < 5) {
+    try {
+      const extra = await searchWikidataMovies(query, lang, signal);
+      const seen = new Set(results.map((item) => item.sourceId));
+      results = results.concat(extra.filter((item) => !seen.has(item.sourceId)));
+    } catch (error) {
+      if (signal?.aborted) throw error;
+    }
+  }
+  if (!results.length && failure) throw failure;
+  return results;
 }
 
 function rank(results, query) {
@@ -697,6 +817,12 @@ function rank(results, query) {
   return results
     .slice()
     .sort((a, b) => {
+      // Among Cinemeta entries, rated titles come first: unrated ones are usually obscure.
+      if (a.source === "cinemeta" && b.source === "cinemeta" && !a.localized && !b.localized) {
+        const aRated = a.rating > 0 ? 1 : 0;
+        const bRated = b.rating > 0 ? 1 : 0;
+        if (aRated !== bRated) return bRated - aRated;
+      }
       const aTitle = a.title.toLowerCase();
       const bTitle = b.title.toLowerCase();
       const aExact = aTitle === needle ? 4 : aTitle.startsWith(needle) ? 3 : aTitle.includes(needle) ? 2 : 1;
@@ -708,6 +834,7 @@ function rank(results, query) {
         const bJikan = b.source === "jikan" ? 1 : 0;
         if (aJikan !== bJikan) return bJikan - aJikan;
       }
+      if (a.source === "cinemeta" && b.source === "cinemeta") return 0;
       if (a.year !== b.year) return (b.year || 0) - (a.year || 0);
       return a.title.localeCompare(b.title);
     });
@@ -747,7 +874,7 @@ export async function searchTitles(query, options = {}) {
   const errors = [];
   if (type === "all" || type === "series") jobs.push(searchTVMaze(term, options.signal));
   if (type === "all" || type === "anime") jobs.push(searchJikan(term, options.signal));
-  if (type === "all" || type === "movie") jobs.push(searchCinemeta(term, options.signal));
+  if (type === "all" || type === "movie") jobs.push(searchMovies(term, options.signal, lang));
 
   const settled = await Promise.allSettled(jobs);
   const results = [];
@@ -760,17 +887,20 @@ export async function searchTitles(query, options = {}) {
   }
 
   const ordered = rank(dedupe(results), term);
-  const limit = Math.max(1, Number(options.limit) || 14);
+  const limit = Math.max(1, Number(options.limit) || 22);
   let ranked = ordered.slice(0, limit);
 
-  // In an "all" search, reserve visibility for each available source so a
-  // batch of series/anime matches cannot push every movie out of the list.
+  // In an "all" search every source gets its own share of the list, so a batch of
+  // series/anime matches cannot push the movies out.
   if (type === "all") {
-    const sourceLeaders = ["tvmaze", "jikan", "cinemeta"]
-      .map((source) => ordered.find((entry) => entry.source === source))
-      .filter(Boolean);
-    const leaders = new Set(sourceLeaders);
-    ranked = [...sourceLeaders, ...ordered.filter((entry) => !leaders.has(entry))].slice(0, limit);
+    const quota = { tvmaze: 6, jikan: 5, cinemeta: 9 };
+    const counts = {};
+    ranked = ordered
+      .filter((entry) => {
+        counts[entry.source] = (counts[entry.source] || 0) + 1;
+        return counts[entry.source] <= (quota[entry.source] || 5);
+      })
+      .slice(0, limit);
   }
 
   // Do not cache partial results: a temporary source outage must not hide
@@ -962,7 +1092,7 @@ export async function enrichResult(result, lang = "en", region = "") {
         title: localized?.title || full.title || result.title,
         originalTitle: full.title || result.title,
         year: full.year || result.year,
-        poster: full.poster || result.poster,
+        poster: await pickPoster(full.poster || result.poster, localized?.poster),
         genres: full.genres?.length ? full.genres : result.genres || [],
         totalEpisodes: 0,
         seasons: [],
