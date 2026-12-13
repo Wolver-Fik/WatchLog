@@ -92,10 +92,10 @@ function staticChecks() {
 
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  check(pkg.version === "1.5.7", "package: version is not 1.5.7");
+  check(pkg.version === "1.5.8", "package: version is not 1.5.8");
   check(manifest.name === "WatchLog", "manifest: name is not WatchLog");
   check(manifest.short_name === "WatchLog", "manifest: short_name is not WatchLog");
-  check(manifest.version === "1.5.7", "manifest: version is not 1.5.7");
+  check(manifest.version === "1.5.8", "manifest: version is not 1.5.8");
   check(manifest.display === "standalone", "manifest: display is not standalone");
   for (const icon of manifest.icons || []) {
     check(!/^(https?:|\/)/.test(icon.src), `manifest: non-relative icon path ${icon.src}`);
@@ -104,7 +104,7 @@ function staticChecks() {
   }
 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  check(/watchlog-v1\.5\.7/.test(sw), "service worker: cache name watchlog-v1.5.7 is missing");
+  check(/watchlog-v1\.5\.8/.test(sw), "service worker: cache name watchlog-v1.5.8 is missing");
   check(/skipWaiting\(\)/.test(sw), "service worker: skipWaiting() is missing");
   check(/clients\.claim\(\)/.test(sw), "service worker: clients.claim() is missing");
   check(!/https?:\/\//.test(sw), "service worker: external URLs are not allowed");

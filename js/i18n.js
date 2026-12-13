@@ -2730,7 +2730,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (sagas/parts)",
     "catalog.structure.continuous": "Continuous numbering (1 block)",
     "catalog.structure.custom": "Custom",
-    "catalog.structureSummary": "{seasons} seasons ? {episodes} episodes",
+    "catalog.structureSummary": "{seasons} seasons \u00b7 {episodes} episodes",
   },
   es: {
     "filler.import": "Importar relleno",
@@ -2750,7 +2750,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (sagas/partes)",
     "catalog.structure.continuous": "Numeración continua (1 bloque)",
     "catalog.structure.custom": "Personalizada",
-    "catalog.structureSummary": "{seasons} temporadas ? {episodes} episodios",
+    "catalog.structureSummary": "{seasons} temporadas \u00b7 {episodes} episodios",
   },
   pt: {
     "filler.import": "Importar filler",
@@ -2770,7 +2770,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (sagas/partes)",
     "catalog.structure.continuous": "Numera??o cont?nua (1 bloco)",
     "catalog.structure.custom": "Personalizada",
-    "catalog.structureSummary": "{seasons} temporadas ? {episodes} epis?dios",
+    "catalog.structureSummary": "{seasons} temporadas \u00b7 {episodes} epis \u00b7 dios",
   },
   fr: {
     "filler.import": "Importer le filler",
@@ -2790,7 +2790,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (sagas/parties)",
     "catalog.structure.continuous": "Num?rotation continue (1 bloc)",
     "catalog.structure.custom": "Personnalis?e",
-    "catalog.structureSummary": "{seasons} saisons ? {episodes} ?pisodes",
+    "catalog.structureSummary": "{seasons} saisons \u00b7 {episodes} \u00b7 pisodes",
   },
   de: {
     "filler.import": "Filler importieren",
@@ -2810,7 +2810,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (Sagas/Teile)",
     "catalog.structure.continuous": "Durchgehende Nummerierung (1 Block)",
     "catalog.structure.custom": "Benutzerdefiniert",
-    "catalog.structureSummary": "{seasons} Staffeln ? {episodes} Episoden",
+    "catalog.structureSummary": "{seasons} Staffeln \u00b7 {episodes} Episoden",
   },
   it: {
     "filler.import": "Importa filler",
@@ -2830,7 +2830,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (saghe/parti)",
     "catalog.structure.continuous": "Numerazione continua (1 blocco)",
     "catalog.structure.custom": "Personalizzata",
-    "catalog.structureSummary": "{seasons} stagioni ? {episodes} episodi",
+    "catalog.structureSummary": "{seasons} stagioni \u00b7 {episodes} episodi",
   },
   ja: {
     "filler.import": "フィラーをインポート",
@@ -2850,7 +2850,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll????/????",
     "catalog.structure.continuous": "?????1?????",
     "catalog.structure.custom": "????",
-    "catalog.structureSummary": "{seasons} ???? ? {episodes} ?????",
+    "catalog.structureSummary": "{seasons} \u00b7  \u00b7  \u00b7  \u00b7  \u00b7 {episodes} \u00b7  \u00b7  \u00b7  \u00b7  \u00b7 ",
   },
   ko: {
     "filler.import": "필러 가져오기",
@@ -2870,7 +2870,7 @@ const EXTRA_VALUES = {
     "catalog.structure.crunchyroll": "Crunchyroll (??/??)",
     "catalog.structure.continuous": "?? ?? (1??)",
     "catalog.structure.custom": "??? ??",
-    "catalog.structureSummary": "{seasons} ?? ? {episodes} ????",
+    "catalog.structureSummary": "{seasons} \u00b7  \u00b7  \u00b7 {episodes} \u00b7  \u00b7  \u00b7  \u00b7 ",
   },
 };
 
